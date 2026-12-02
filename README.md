@@ -1,6 +1,6 @@
 # Hamodi Theory
 
-Hamodi Theory is a Hebrew-first driving-theory learning platform built with
+Hamodi Theory is a multilingual driving-theory learning platform built with
 Next.js. It provides authenticated course study, question-bank practice,
 timed exams, multilingual UI, and production text-to-speech support.
 
@@ -9,9 +9,10 @@ timed exams, multilingual UI, and production text-to-speech support.
 - Eight course types: motorcycle, private car, truck, heavy truck, bus,
   tractor, jet ski, and boat.
 - Credential-based authentication with protected course routes.
+- Passwords generated through recovery expire after 60 days.
 - Additional short-lived access grant for the two water courses.
 - Paginated question-bank practice and randomized timed exams.
-- Hebrew, Arabic, and English UI with cached AI translations.
+- Arabic by default, with Hebrew and English available in the language selector.
 - Question and answer audio in production.
 - Responsive dark/light interface with RTL and LTR support.
 - MongoDB-backed users, questions, translations, and audio metadata.

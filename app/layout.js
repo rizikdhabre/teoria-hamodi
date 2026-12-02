@@ -4,6 +4,7 @@ import Footer from '@/components/layout/Footer';
 import ClientProviders from './Providers/ClientProviders';
 import { cookies } from 'next/headers';
 import ContactButtons from '@/components/ContactButtons';
+import { getLanguageMeta } from '@/lib/language.mjs';
 import { ThemeProvider } from './context/ThemeContext';
 
 export const metadata = {
@@ -18,15 +19,9 @@ export const metadata = {
 
 export default async function RootLayout({ children }) {
   const cookieStore = await cookies();
-  const lang = cookieStore.get('lang')?.value || 'HE';
-
-  const map = {
-    HE: ['he', 'rtl'],
-    AR: ['ar', 'rtl'],
-    EN: ['en', 'ltr'],
-  };
-
-  const [htmlLang, dir] = map[lang] || map.HE;
+  const { code: lang, htmlLang, dir } = getLanguageMeta(
+    cookieStore.get('lang')?.value,
+  );
 
   return (
     <html className="dark" lang={htmlLang} dir={dir} suppressHydrationWarning>

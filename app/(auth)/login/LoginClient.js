@@ -15,7 +15,7 @@ const LOGIN_HEBREW_SOURCES = [
   'שם משתמש',
   'סיסמה',
   'כניסה',
-  'סיסמה חודשית',
+  'שחזור סיסמה',
   'קוד PIN',
   'קבלת סיסמה',
   'הסיסמה החדשה שלך:',
@@ -226,7 +226,7 @@ export default function LoginClient({ callbackUrl }) {
                   onClick={() => router.push('/login?mode=fetchPassword')}
                   className="text-orange-600 font-semibold hover:underline"
                 >
-                  {t('סיסמה חודשית')}
+                  {t('שחזור סיסמה')}
                 </button>
               </form>
             </motion.div>
@@ -245,7 +245,7 @@ export default function LoginClient({ callbackUrl }) {
               className="absolute top-0 right-0 w-1/2 h-full flex flex-col justify-center px-12"
             >
               <h2 className="text-3xl font-bold text-center mb-4">
-                {t('סיסמה חודשית')}
+                {t('שחזור סיסמה')}
               </h2>
 
               <form
