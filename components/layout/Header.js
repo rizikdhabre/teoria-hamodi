@@ -2,6 +2,10 @@
 import { useLanguage } from '@/app/context/LanguageContext';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ChevronDown, Globe2, Moon, Sun, UserRound } from 'lucide-react';
+import { copy, useLandingText } from '../landing/copy';
+import styles from '../landing/Header.module.css';
 import { useSession, signOut } from 'next-auth/react';
 import { useTheme } from '@/app/context/ThemeContext';
 import { useTranslationStrings } from '@/app/context/TranslationContext';
@@ -19,7 +23,12 @@ export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const { data: session, status } = useSession();
   const { lang, changeLang } = useLanguage();
-  const t = useTranslationStrings(HEADER_HEBREW_SOURCES);
+  const pathname = usePathname();
+  const isHome = pathname === '/';
+  const cinematic = ['/', '/about', '/contactUs'].includes(pathname);
+  const translate = useTranslationStrings(HEADER_HEBREW_SOURCES);
+  const t = useLandingText(translate, cinematic);
+  const labels = copy[lang];
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [openLogo, setOpenLogo] = useState(false);
 
@@ -52,13 +61,26 @@ export default function Header() {
 
   /* ---------------- Scroll hide/show header ---------------- */
   useEffect(() => {
+    const journey =
+      cinematic && document.querySelector('[data-cover], #journey > div');
+    if (journey) {
+      const threshold = isHome ? 0.99 : 0.6;
+      const observer = new IntersectionObserver(
+        ([entry]) => setShowHeader(entry.intersectionRatio >= threshold),
+        { threshold }
+      );
+      observer.observe(journey);
+      return () => observer.disconnect();
+    }
+
     function handleScroll() {
       setShowHeader(window.scrollY === 0);
     }
 
+    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [cinematic, isHome, pathname]);
 
   /* ---------------- Outside click ---------------- */
   useEffect(() => {
@@ -139,18 +161,39 @@ export default function Header() {
     <>
       {/* HEADER */}
       <header
-        className={`fixed top-0 left-0 w-full bg-white/80 dark:bg-gray-900/80 backdrop-blur-md text-gray-900 dark:text-gray-100 shadow-lg z-9999
+        className={`${cinematic ? styles.header : ''} fixed top-0 left-0 w-full bg-white/80 dark:bg-gray-900/80 backdrop-blur-md text-gray-900 dark:text-gray-100 shadow-lg z-9999
           transform transition-transform duration-300 ${
             showHeader ? 'translate-y-0' : '-translate-y-full'
           }`}
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between px-1 py-4">
+          {cinematic && (
+            <Link
+              href={isHome ? '#journey' : '/'}
+              aria-label="Hamodi Theory"
+              className={styles.brand}
+              dir="ltr"
+            >
+              <svg viewBox="0 0 52 36" fill="currentColor" aria-hidden="true">
+                <path d="M12 1h10l-4 12h13l4-12h10L34 35H24l4-13H15l-4 13H1z" />
+                <path d="M48 1h4L41 35h-4z" />
+              </svg>
+              <span>
+                Hamodi<small>Theory</small>
+              </span>
+            </Link>
+          )}
           {/* Logo + Greeting */}
           {status === 'authenticated' && (
-            <div className="relative" ref={logoMenuRef}>
+            <div
+              className={cinematic ? styles.account : 'relative'}
+              ref={logoMenuRef}
+            >
               {/* Avatar + Welcome */}
               <div className="flex items-center gap-3">
                 <button
+                  aria-label={t(HEADER_HEBREW_SOURCES[0])}
+                  aria-expanded={openLogo}
                   onClick={() => setOpenLogo((prev) => !prev)}
                   className="focus:outline-none"
                 >
@@ -201,33 +244,59 @@ export default function Header() {
 
           {/* Navigation */}
           <nav className="hidden md:flex gap-8 font-medium text-gray-900 dark:text-white">
-            <Link href="/about" className="hover:text-blue-400">
+            {cinematic && <Link href="/#courses">{labels.courses}</Link>}
+            <Link
+              href="/about"
+              aria-current={pathname === '/about' ? 'page' : undefined}
+              className="hover:text-blue-400"
+            >
               {t('אודות')}
             </Link>
-            <Link href="/" className="hover:text-blue-400">
+            <Link
+              href={isHome ? '#journey' : '/'}
+              aria-current={isHome ? 'page' : undefined}
+              className="hover:text-blue-400"
+            >
               {t('בית')}
             </Link>
-            <Link href="/contactUs" className="hover:text-blue-400">
+            <Link
+              href="/contactUs"
+              aria-current={pathname === '/contactUs' ? 'page' : undefined}
+              className="hover:text-blue-400"
+            >
               {t('צור קשר')}
             </Link>
             <Link href="/login" className="hover:text-blue-400">
+              {cinematic && <UserRound size={17} aria-hidden />}
               {t('הרשמה/כניסה')}
             </Link>
           </nav>
           <button
             onClick={toggleTheme}
+            aria-label={labels.theme}
             className="ml-3 w-10 h-10 rounded-full
              bg-gray-200 dark:bg-gray-700
              flex items-center justify-center
              hover:scale-105 transition"
           >
-            {theme === 'dark' ? '🌙' : '☀️'}
+            {cinematic ? (
+              theme === 'dark' ? (
+                <Sun size={19} />
+              ) : (
+                <Moon size={19} />
+              )
+            ) : theme === 'dark' ? (
+              '🌙'
+            ) : (
+              '☀️'
+            )}
           </button>
 
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="md:hidden flex flex-col gap-1"
-            aria-label="Open menu"
+            aria-label={labels.menu}
+            aria-expanded={mobileMenuOpen}
           >
             <span className="w-6 h-0.5 bg-gray-900 dark:bg-white"></span>
 
@@ -248,7 +317,9 @@ export default function Header() {
                          justify-center hover:bg-gray-200 dark:hover:bg-gray-700
                          text-gray-900 dark:text-white"
             >
+              {cinematic && <Globe2 size={17} strokeWidth={1.7} />}
               {lang}
+              {cinematic && <ChevronDown size={13} />}
             </button>
 
             {open && (
@@ -287,7 +358,15 @@ export default function Header() {
             <Link href="/about" onClick={() => setMobileMenuOpen(false)}>
               {t('אודות')}
             </Link>
-            <Link href="/" onClick={() => setMobileMenuOpen(false)}>
+            {cinematic && (
+              <Link href="/#courses" onClick={() => setMobileMenuOpen(false)}>
+                {labels.courses}
+              </Link>
+            )}
+            <Link
+              href={isHome ? '#journey' : '/'}
+              onClick={() => setMobileMenuOpen(false)}
+            >
               {t('בית')}
             </Link>
             <Link href="/contactUs" onClick={() => setMobileMenuOpen(false)}>

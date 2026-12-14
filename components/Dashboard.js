@@ -1,8 +1,11 @@
 'use client';
-import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { BookOpen, Clock3, ListChecks, Target } from 'lucide-react';
+import CinematicPage from './landing/CinematicPage';
+import CourseShowcase from './landing/CourseShowcase';
+import Journey from './landing/Journey';
+import { useLandingText } from './landing/copy';
+import styles from './landing/Landing.module.css';
 import { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
@@ -48,13 +51,18 @@ const DASHBOARD_HEBREW_SOURCES = [
 
 const hasHebrew = (value) => /[\u0590-\u05FF]/.test(value);
 
+// Retain the original translation keys but use the same icon style throughout.
+const groupLabel = (text) =>
+  text
+    .replace(/[🚗🚚🚌🚜🌊]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 export default function HomePage() {
   const { status } = useSession();
   const { dir } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [current, setCurrent] = useState(0);
-  const [prev, setPrev] = useState(null);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -64,13 +72,11 @@ export default function HomePage() {
   const [recoveryError, setRecoveryError] = useState('');
   const [recoveryLoading, setRecoveryLoading] = useState(false);
   const [recoveredPassword, setRecoveredPassword] = useState('');
-  const t = useTranslationStrings([
+  const translate = useTranslationStrings([
     ...DASHBOARD_HEBREW_SOURCES,
     ...[error, recoveryError].filter(hasHebrew),
   ]);
-  const totalImages = 3;
-  const fadeDuration = 1.2;
-  const intervalMs = 7000;
+  const t = useLandingText(translate);
 
   const openPasswordModal = (courseLink) => {
     setPendingLink(courseLink);
@@ -165,49 +171,21 @@ export default function HomePage() {
     router.replace('/');
   }, [router, searchParams, status]);
 
-  // Auto-slide
-  useEffect(() => {
-    const id = setInterval(() => {
-      setCurrent((prevIdx) => {
-        setPrev(prevIdx);
-        return (prevIdx + 1) % totalImages;
-      });
-    }, intervalMs);
-    return () => clearInterval(id);
-  }, []);
-
-  const goNext = () => {
-    setPrev(current);
-    setCurrent((current + 1) % totalImages);
-  };
-
-  const goPrev = () => {
-    setPrev(current);
-    setCurrent((current - 1 + totalImages) % totalImages);
-  };
-
-  // Choose background by index
-  const getBackground = (index) => {
-    if (index === 0) return "url('/images/bg1.jpg')";
-    if (index === 1) return "url('/images/bg2.jpg')";
-    return "url('/images/bg3.jpg')";
-  };
-
   const courseGroups = [
     {
       title: '🚗 רכב ואופנוע',
       courses: [
         {
-          id: 'motorcycle',
-          name: ' אופנוע A',
-          image: '/images/motorcycle.jpg',
-          link: '/courses/motorcycle',
-        },
-        {
           id: 'car',
           name: 'רכב פרטי B',
-          image: '/images/privateCar.jpg',
+          image: '/images/course-car.webp',
           link: '/courses/car',
+        },
+        {
+          id: 'motorcycle',
+          name: ' אופנוע A',
+          image: '/images/course-rider.webp',
+          link: '/courses/motorcycle',
         },
       ],
     },
@@ -217,13 +195,13 @@ export default function HomePage() {
         {
           id: 'truck-c1',
           name: 'משאית C1',
-          image: '/images/truck.jpg',
+          image: '/images/course-c1.webp',
           link: '/courses/truck',
         },
         {
           id: 'c-truck',
           name: 'משאית C',
-          image: '/images/cTruckPhoto.jpg',
+          image: '/images/course-truck.webp',
           link: '/courses/cTruck',
         },
       ],
@@ -234,13 +212,13 @@ export default function HomePage() {
         {
           id: 'bus',
           name: 'אוטובוס D',
-          image: '/images/bus.jpg',
+          image: '/images/course-bus.webp',
           link: '/courses/bus',
         },
         {
           id: 'tractor',
           name: 'טרקטור 1',
-          image: '/images/tractor.jpg',
+          image: '/images/course-tractor.webp',
           link: '/courses/tractor',
         },
       ],
@@ -251,214 +229,71 @@ export default function HomePage() {
         {
           id: 'jetski',
           name: 'אופנוע ים',
-          image: '/images/jetski.jpg',
+          image: '/images/course-jetski.webp',
           link: '/courses/jetski',
         },
         {
           id: 'boat',
           name: ' סירת מנוע ',
-          image: '/images/boat.jpg',
+          image: '/images/course-boat.webp',
           link: '/courses/boat',
         },
       ],
     },
   ];
 
-  const topButtons = courseGroups.flatMap((group) => group.courses);
+  const allCourses = courseGroups.flatMap((group) =>
+    group.courses.map((course) => ({
+      ...course,
+      title: t(course.name).trim(),
+      group: groupLabel(t(group.title)),
+    }))
+  );
+  const featured = ['car', 'motorcycle', 'boat'].map((id) => {
+    const c = allCourses.find((course) => course.id === id);
+    return { ...c, title: t(c.name).trim() };
+  });
 
   const advantages = [
-    { icon: '📘', text: 'שיעורים פשוטים וברורים' },
-    { icon: '🕐', text: 'זמינות 24/7 בכל מכשיר' },
-    { icon: '💯', text: 'תרגולים עד שתעברו בהצלחה' },
-    { icon: '🎯', text: 'מותאם אישית לכל סוג רישיון' },
+    { icon: BookOpen, text: 'שיעורים פשוטים וברורים' },
+    { icon: Clock3, text: 'זמינות 24/7 בכל מכשיר' },
+    { icon: ListChecks, text: 'תרגולים עד שתעברו בהצלחה' },
+    { icon: Target, text: 'מותאם אישית לכל סוג רישיון' },
   ];
 
   return (
-    <main className="min-h-screen bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100">
-      <section className="relative overflow-hidden py-14 text-center text-white h-[70vh] flex items-center justify-center">
-        <div className="absolute inset-0">
-          <motion.div
-            key={`curr-${current}`}
-            className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: getBackground(current) }}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: fadeDuration }}
-          />
-          {prev !== null && (
-            <motion.div
-              key={`prev-${prev}`}
-              className="absolute inset-0 bg-cover bg-center"
-              style={{ backgroundImage: getBackground(prev) }}
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 0 }}
-              transition={{ duration: fadeDuration }}
-              onAnimationComplete={() => setPrev(null)}
-            />
-          )}
-          <div className="absolute inset-0 bg-black/40  pointer-events-none" />
+    <CinematicPage>
+      <Journey
+        courses={featured}
+        onStart={handleCourses}
+        loading={status === 'loading'}
+      />
+
+      <CourseShowcase
+        courses={allCourses}
+        title={t('בחר את הקורס שלך')}
+        intro={t('בחר את סוג הרישיון שלך ותתחיל להתקדם — צעד אחר צעד להצלחה!')}
+        start={t('התחל עכשיו')}
+        onStart={handleCourses}
+        loading={status === 'loading'}
+        dir={dir}
+      />
+
+      <section className={styles.benefits}>
+        <div>
+          <span>{t('תיאוריה חמודי')}</span>
+          <h2>{t('למה ללמוד אצלנו?')}</h2>
+          <p>{groupLabel(t('למד תיאוריה בקלות, במהירות ובכיף 🚗'))}</p>
         </div>
-
-        {/* Navigation arrows */}
-        <button
-          onClick={goPrev}
-          aria-label="Previous"
-          className="cursor-pointer z-20 absolute left-4 top-1/2 -translate-y-1/2 bg-white/25 hover:bg-white/40 text-white text-3xl px-3 py-1 rounded-full"
-        >
-          {dir === 'rtl' ? (
-            <ChevronLeft size={36} strokeWidth={2.5} />
-          ) : (
-            <ChevronRight size={36} strokeWidth={2.5} />
-          )}
-        </button>
-        <button
-          onClick={goNext}
-          aria-label="Next"
-          className="cursor-pointer z-20 absolute right-4 top-1/2 -translate-y-1/2 bg-white/25 hover:bg-white/40 text-white text-3xl px-3 py-1 rounded-full"
-        >
-          {dir === 'rtl' ? (
-            <ChevronRight size={36} strokeWidth={2.5} />
-          ) : (
-            <ChevronLeft size={36} strokeWidth={2.5} />
-          )}
-        </button>
-
-        {/* Hero Content */}
-        <motion.div
-          initial={{ opacity: 0, y: 350 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.8 }}
-          className="relative z-10 max-w-4xl mx-auto px-6"
-        >
-          <motion.h1
-            className="text-4xl md:text-6xl font-extrabold mb-6 leading-tight mt-10"
-            initial={{ scale: 1.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.8, ease: 'easeOut' }}
-          >
-            {t('למד תיאוריה בקלות, במהירות ובכיף 🚗')}
-          </motion.h1>
-
-          <motion.p
-            className="text-lg md:text-xl text-gray-200 dark:text-gray-100 mb-10"
-            initial={{ scale: 1.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.5, duration: 1 }}
-          >
-            {t('בחר את סוג הרישיון שלך ותתחיל להתקדם — צעד אחר צעד להצלחה!')}
-          </motion.p>
-
-          <motion.div
-            className="flex flex-wrap justify-center gap-4 mb-10"
-            initial="hidden"
-            animate="visible"
-            variants={{
-              hidden: {},
-              visible: { transition: { staggerChildren: 0.75 } },
-            }}
-          >
-            {topButtons.map((c) => (
-              <motion.div
-                key={c.name}
-                variants={{
-                  hidden: { opacity: 0, y: 20 },
-                  visible: { opacity: 1, y: 0 },
-                }}
-              >
-                <button
-                  onClick={() => {
-                    const el = document.getElementById(c.id);
-                    el?.scrollIntoView({
-                      behavior: 'smooth',
-                      block: 'start',
-                    });
-                  }}
-                  className="px-6 py-3 bg-white text-blue-700 font-semibold rounded-md shadow hover:scale-105 transition-transform"
-                >
-                  {t(c.name)}
-                </button>
-              </motion.div>
-            ))}
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* Advantages */}
-      <section className="py-16 px-6 bg-gray-200 dark:bg-gray-800">
-        <h2 className="text-3xl font-bold text-center mb-10">
-          {t('למה ללמוד אצלנו?')}
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8 text-center">
+        <ul>
           {advantages.map((adv) => (
-            <div
-              key={adv.text}
-              className="bg-gray-300 dark:bg-gray-700 p-6 rounded-lg shadow-md hover:shadow-xl transition"
-            >
-              <div className="text-4xl mb-3">{adv.icon}</div>
-              <p className="text-lg font-medium">{t(adv.text)}</p>
-            </div>
+            <li key={adv.text}>
+              <adv.icon size={26} strokeWidth={1.6} aria-hidden />
+              {t(adv.text)}
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
-
-      {/* Courses */}
-      <section className="py-16 px-6">
-        <h2 className="text-3xl font-bold text-center mb-14">
-          {t('בחר את הקורס שלך')}
-        </h2>
-
-        {courseGroups.map((group) => (
-          <div key={group.title} className="mb-10">
-            {/* Group title */}
-            <h3 className="text-2xl font-bold mb-8 border-b border-gray-300 dark:border-gray-600 pb-2">
-              {t(group.title)}
-            </h3>
-
-            {/* Courses grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-8">
-              {group.courses.map((course) => (
-                <div
-                  key={course.id}
-                  id={course.id}
-                  className="bg-gray-200 dark:bg-gray-800 rounded-lg overflow-hidden shadow-lg hover:scale-105 transition-transform scroll-mt-24"
-                >
-                  <div className="relative w-full h-80">
-                    <Image
-                      src={course.image}
-                      alt={t(course.name)}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-
-                  <div className="p-6 text-center">
-                    <h4 className="text-xl font-semibold mb-3">
-                      {t(course.name)}
-                    </h4>
-
-                    <button
-                      onClick={() => handleCourses(course)}
-                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-md"
-                    >
-                      {t('התחל עכשיו')}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </section>
-      <div className="flex justify-center">
-        <Image
-          src="/images/teoria-hamodi-logo.jpeg"
-          alt={t('תיאוריה חמודי')}
-          width={450}
-          height={450}
-          className="rounded-2xl shadow-2xl border dark:border-zinc-800"
-          priority
-        />
-      </div>
       {showPasswordModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center">
           <div className="bg-white dark:bg-gray-800 rounded-lg p-6 w-80">
@@ -482,7 +317,9 @@ export default function HomePage() {
               />
 
               {error && (
-                <p className="text-red-500 text-sm mb-3 text-center">{t(error)}</p>
+                <p className="text-red-500 text-sm mb-3 text-center">
+                  {t(error)}
+                </p>
               )}
 
               <div className="flex gap-3">
@@ -628,13 +465,14 @@ export default function HomePage() {
               text-center font-mono text-lg
             "
                 >
-                  {t('הסיסמה:')} <span className="font-bold">{recoveredPassword}</span>
+                  {t('הסיסמה:')}{' '}
+                  <span className="font-bold">{recoveredPassword}</span>
                 </div>
               )}
             </form>
           </div>
         </div>
       )}
-    </main>
+    </CinematicPage>
   );
 }

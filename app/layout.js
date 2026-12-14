@@ -6,6 +6,7 @@ import { cookies } from 'next/headers';
 import ContactButtons from '@/components/ContactButtons';
 import { getLanguageMeta } from '@/lib/language.mjs';
 import { ThemeProvider } from './context/ThemeContext';
+import { PlaybackProvider } from '@/components/landing/Playback';
 
 export const metadata = {
   title: 'Hamodi Theory | חמודי תיאוריה | حمودي تيؤريا',
@@ -69,7 +70,7 @@ export default async function RootLayout({ children }) {
         <ThemeProvider>
           <ClientProviders lang={lang}>
             <Header />
-            {children}
+            <PlaybackProvider>{children}</PlaybackProvider>
             <ContactButtons />
             <Footer />
           </ClientProviders>

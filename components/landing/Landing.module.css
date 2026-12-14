@@ -1,0 +1,127 @@
+.page {
+  --accent: #ff423e;
+  --gutter: 6.3vw;
+  --rule: #101b2626;
+  --muted: #5d6471;
+  background: #f7f8fa;
+  color: #111722;
+  font-family: 'Manrope Variable', 'Alexandria Variable', 'Heebo Variable', sans-serif;
+}
+:global(.dark) .page {
+  --rule: #ffffff25;
+  --muted: #aab3bd;
+  background: #080f15;
+  color: #f8f9fa;
+}
+
+.page button { cursor: pointer; }
+.page button:focus-visible { outline: 3px solid #5ee0ff; outline-offset: 5px; }
+.page + :global(div.fixed) { left: 2.6vw; bottom: 4.5svh; }
+.page + :global(div.fixed button[aria-label="WhatsApp"]) {
+  background-color: #111e25a6;
+  border: 1px solid #ffffff54;
+  padding: 13px;
+  backdrop-filter: blur(12px);
+}
+.page + :global(div.fixed button[aria-label="WhatsApp"]:hover) { background: #109b54; }
+.page ~ :global(footer) { background: #f7f8fa; }
+:global(.dark) .page ~ :global(footer) { background: #080f15; }
+
+
+.page .playback {
+  position: fixed;
+  z-index: 41;
+  left: calc(2.6vw + 4rem);
+  bottom: 4.5svh;
+  width: 3.35rem;
+  height: 3.35rem;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #101b22a6;
+  border: 1px solid #ffffff54;
+  border-radius: 50%;
+  backdrop-filter: blur(12px);
+  transition: background .22s;
+}
+.playback span {
+  pointer-events: none;
+  position: absolute;
+  bottom: calc(100% + 12px);
+  width: max-content;
+  max-width: 11rem;
+  padding: .5rem .85rem;
+  font-weight: 600;
+  font-size: .8rem;
+  background: #091116;
+  border-radius: 1rem;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity .2s, transform .2s;
+}
+.page .playback:is(:hover,:focus-visible) { background: #d92d2c; }
+.playback:is(:hover,:focus-visible) span { opacity: 1; transform: none; }
+.page:has(input[type='password']) .playback { visibility: hidden; }
+.page:has(input[type='password']) + :global(div.fixed) { visibility: hidden; }
+@media (max-width: 740px), (max-aspect-ratio: 9/10) {
+  .page + :global(div.fixed) { left: 4vw; bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+  .page + :global(div.fixed button[aria-label='WhatsApp']) { padding: 9px; }
+  .page .playback {
+    left: auto;
+    right: 4vw;
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+    width: 46px;
+    height: 46px;
+  }
+  .playback span { right: 0; }
+}
+
+.benefits {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 6vw;
+  min-height: 68svh;
+  padding: 7rem var(--gutter) 9rem;
+  border-top: 1px solid var(--rule);
+}
+.benefits::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #050c14ad, #050c14ed), url('/images/contact-coast.webp') center / cover;
+  opacity: .08;
+}
+:global(.dark) .benefits::before { opacity: .72; }
+.benefits > div > span { display: block; color: #ee3f38; font-size: 1.15rem; font-weight: 680; }
+.benefits h2 { font-size: clamp(2.3rem, 4.1vw, 6rem); line-height: 1.25; text-wrap: balance; margin: 1rem 0; font-weight: 780; }
+.benefits p { font-size: clamp(1rem, 1.27vw, 1.35rem); line-height: 1.75; }
+.benefits ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4rem 2rem; }
+.benefits li {
+  border-block-start: 1px solid var(--rule);
+  padding-block-start: 1.5rem;
+  display: grid;
+  gap: 1.2rem;
+  font-size: clamp(1rem, 1.3vw, 1.4rem);
+  font-weight: 630;
+  line-height: 1.6;
+}
+.benefits svg { color: var(--accent); }
+@media (max-width: 900px) {
+  .benefits { grid-template-columns: 1fr; padding-block: 5rem 7rem; gap: 3rem; }
+  .benefits ul { gap: 1.5rem; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .page[data-paused='false'] .benefits > * {
+      animation: lift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+  }
+}
+@keyframes lift { from { opacity: 0; transform: translateY(52px); } to { opacity: 1; transform: none; } }
