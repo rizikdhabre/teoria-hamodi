@@ -1,5 +1,8 @@
 export const BASE = '/films/m4/';
 export const LAST = 382;
+export const PREVIEW = 'preview.webp';
+const PREVIEW_STEP = 6;
+const PREVIEW_COLUMNS = 8;
 const POSES = [0, 120, 298, LAST];
 export const GROUP = 48;
 const STEP = 3;
@@ -13,7 +16,12 @@ export function advance(position, target, elapsed) {
   if (Math.abs(distance) < 0.45) return target;
   const ms = Math.min(elapsed, 240);
   const step = Math.abs(distance) * (1 - Math.exp(-ms / 90));
-  return position + Math.sign(distance) * Math.min(step, ms * 0.18);
+  // Long flicks can cross an entire scene. Catch up before the handoff.
+  const limit = Math.max(
+    ms * 0.18,
+    Math.abs(distance) * Math.min(ms / 300, 0.45)
+  );
+  return position + Math.sign(distance) * Math.min(step, limit);
 }
 
 // Each file is a run of standard WebPs. Reading their RIFF lengths lets us
@@ -34,7 +42,13 @@ export function unpack(buffer, group, fill, frames) {
 }
 
 async function decodeFrame(file) {
-  if (typeof createImageBitmap === 'function') return createImageBitmap(file);
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(file);
+    } catch {
+      // Some browsers support ImageBitmap but reject WebP blobs.
+    }
+  }
   const image = new Image();
   image.src = URL.createObjectURL(file);
   try {
@@ -51,14 +65,15 @@ function createStream(refresh) {
   const pending = new Set();
   const requested = new Set();
   const controller = new AbortController();
-  let started = false;
+  let loading = 0;
   const { signal } = controller;
 
   function request(group, fill) {
-    if (group < 0 || group * GROUP > LAST) return;
+    if (loading >= 2 || group < 0 || group * GROUP > LAST) return;
     const name = (fill ? 'fill-' : 'track-') + group + '.bin';
     if (requested.has(name)) return;
     requested.add(name);
+    loading++;
     download(name, group, fill);
   }
 
@@ -70,12 +85,12 @@ function createStream(refresh) {
       });
       if (!response.ok) return;
       const bytes = await response.arrayBuffer();
-      if (!signal.aborted) {
-        unpack(bytes, group, fill, files);
-        refresh();
-      }
+      if (!signal.aborted) unpack(bytes, group, fill, files);
     } catch {
-      // The other stream and full-size stills can play independently.
+      // The preview stays available even if a request fails.
+    } finally {
+      loading--;
+      if (!signal.aborted) refresh();
     }
   }
 
@@ -100,15 +115,12 @@ function createStream(refresh) {
 
   function seek(index, direction) {
     const group = Math.floor(index / GROUP);
-    // Prime the first swipe. On first movement, cover the remaining
-    // track before asking for the lower-priority intermediate frames.
-    if (!started && index !== 0) {
-      started = true;
-      request(group, false);
-      for (let i = 0; i * GROUP <= LAST; i++) request(i, false);
-    }
+    // Keep bandwidth on the current turn and its neighbor. Each completion
+    // rechecks direction rather than working through a stale download queue.
+    request(group, false);
+    request(group + direction, false);
     request(group, true);
-    if (started) request(group + direction, true);
+    if (index !== 0) request(group + direction, true);
     for (const [i, bitmap] of ready) {
       const distance = (i - index) * direction;
       if (distance < -6 || distance > AHEAD) {
@@ -129,7 +141,6 @@ function createStream(refresh) {
       queue(index + i * direction);
   }
 
-  for (let i = 0; i < 3; i++) request(i, false);
   return {
     ready,
     seek,
@@ -144,7 +155,8 @@ function createStream(refresh) {
 export function mountFilm(canvas, frame, rendered) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return;
-  const stream = createStream(refresh);
+  let stream;
+  let preview;
   let poses;
   let still;
   let stillPage;
@@ -176,24 +188,35 @@ export function mountFilm(canvas, frame, rendered) {
   function paint(index) {
     const pose = POSES.indexOf(index);
     const page = Math.floor(index / PER_SHEET);
-    const exact = stream.ready.get(index);
+    const exact = stream?.ready.get(index);
     const hasPose = pose !== -1 && poses;
-    const quality = hasPose || page === stillPage ? 3 : exact ? 2 : 1;
+    const base = index - (index % STEP);
+    const before = stream?.ready.get(base);
+    const after = stream?.ready.get(base + STEP);
+    const quality =
+      hasPose || page === stillPage ? 4 : exact ? 3 : before && after ? 2 : 1;
     if (index === lastIndex && quality <= lastQuality) return;
 
     if (hasPose) draw(poses, pose, 2, 2);
     else if (page === stillPage) draw(still, index % PER_SHEET, 2, 3);
     else if (exact) draw(exact);
-    else {
-      const base = index - (index % STEP);
-      const before = stream.ready.get(base);
-      const after = stream.ready.get(base + STEP);
-      if (!before || !after) return;
+    else if (before && after) {
       draw(before);
       ctx.globalAlpha = (index - base) / STEP;
       draw(after);
       ctx.globalAlpha = 1;
-    }
+    } else if (preview) {
+      // This single decoded sheet covers the entire scroll path, even if
+      // the high-resolution decoder can't catch up with a moving finger.
+      const tile = Math.floor(index / PREVIEW_STEP);
+      const mix = (index % PREVIEW_STEP) / PREVIEW_STEP;
+      draw(preview, tile, PREVIEW_COLUMNS, PREVIEW_COLUMNS);
+      if (mix && tile + 1 < PREVIEW_COLUMNS ** 2) {
+        ctx.globalAlpha = mix;
+        draw(preview, tile + 1, PREVIEW_COLUMNS, PREVIEW_COLUMNS);
+        ctx.globalAlpha = 1;
+      }
+    } else return;
 
     lastIndex = index;
     lastQuality = quality;
@@ -203,7 +226,7 @@ export function mountFilm(canvas, frame, rendered) {
 
   function refresh() {
     const index = Math.round(cursor);
-    stream.seek(index, direction);
+    stream?.seek(index, direction);
     paint(index);
   }
 
@@ -251,7 +274,25 @@ export function mountFilm(canvas, frame, rendered) {
     if (raf == null) raf = requestAnimationFrame(tick);
   }
 
-  sharpen();
+  // Give the small all-angle sheet a head start over the larger downloads.
+  // A failed or stalled preload must not prevent the normal player starting.
+  function startStream() {
+    if (disposed || stream) return;
+    stream = createStream(refresh);
+    sharpen();
+    refresh();
+  }
+  const fallback = new Image();
+  const deadline = setTimeout(startStream, 1200);
+  fallback.fetchPriority = 'high';
+  fallback.onload = () => {
+    if (disposed) return;
+    preview = fallback;
+    paint(Math.round(cursor));
+    startStream();
+  };
+  fallback.onerror = startStream;
+  fallback.src = BASE + PREVIEW;
   schedule();
   const unsubscribe = frame.on('change', schedule);
   return () => {
@@ -259,6 +300,8 @@ export function mountFilm(canvas, frame, rendered) {
     unsubscribe();
     cancelAnimationFrame(raf);
     clearTimeout(timer);
-    stream.close();
+    clearTimeout(deadline);
+    fallback.onload = fallback.onerror = null;
+    stream?.close();
   };
 }

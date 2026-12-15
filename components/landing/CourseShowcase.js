@@ -84,7 +84,7 @@ export default function CourseShowcase({
                 src={course.image}
                 fill
                 alt=""
-                priority={i === 0}
+                fetchPriority="low"
               />
             </div>
           ))}
@@ -148,7 +148,13 @@ export default function CourseShowcase({
               aria-pressed={index === i}
               onClick={() => select(i)}
             >
-              <Image unoptimized src={course.image} fill alt="" />
+              <Image
+                unoptimized
+                src={course.image}
+                fill
+                alt=""
+                fetchPriority="low"
+              />
               <span>{course.title}</span>
               {i === index && (
                 <i

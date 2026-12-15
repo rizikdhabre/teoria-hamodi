@@ -126,10 +126,13 @@
 .drift {
   max-width: none;
   height: auto;
-  transform: translateY(var(--offset, 0)) scale(var(--wide, 1));
+  transform: translate(var(--slide, 0), var(--offset, 0)) scale(var(--wide, 1));
 }
 @media (min-aspect-ratio: 10/11) {
   .drift { mask-image: linear-gradient(transparent, black 15%, black 90%, transparent); }
+}
+@media (min-aspect-ratio: 10/11) and (max-aspect-ratio: 3/2) {
+  .drift { width: min(116vw, var(--frame-width)); }
 }
 .filmTitle {
   z-index: 2;

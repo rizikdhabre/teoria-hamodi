@@ -40,7 +40,8 @@
 
 @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
   :global(html):has(.stop) { scroll-snap-type: y proximity; }
-  .stop { scroll-snap-align: start; scroll-snap-stop: always; }
+  /* Leave the drift free to scrub. Only course slides snap into place. */
+  :global(#courses) > .stop { scroll-snap-align: start; scroll-snap-stop: always; }
 }
 :global(.dark) .page {
   --rule: #ffffff25;
