@@ -1,12 +1,9 @@
 export const BASE = '/films/m4/';
 export const LAST = 382;
-export const PREVIEW = 'entry.webp';
-const PREVIEW_STEP = 6;
-const PREVIEW_ROWS = 5;
-const ENTRY_COLUMNS = 5;
-const EXIT_COLUMNS = 8;
-// Both sheets include the boundary frame for blending across the join.
-const JOIN = ENTRY_COLUMNS * PREVIEW_ROWS - 1;
+export const PREVIEW = 'sweep.webp';
+const COLUMNS = 8;
+const ROWS = 6;
+const LAST_TILE = COLUMNS * ROWS - 1;
 const POSES = [0, 120, 298, LAST];
 export const GROUP = 48;
 const STEP = 3;
@@ -160,8 +157,7 @@ export function mountFilm(canvas, frame, rendered) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return;
   let stream;
-  let entry;
-  let exit;
+  let preview;
   let poses;
   let still;
   let stillPage;
@@ -211,18 +207,15 @@ export function mountFilm(canvas, frame, rendered) {
       draw(after);
       ctx.globalAlpha = 1;
     } else {
-      // Either small sheet can play synchronously if the HD decoder falls behind.
-      const sample = Math.floor(index / PREVIEW_STEP);
-      const opening = sample < JOIN;
-      const sheet = opening ? entry : exit;
-      if (!sheet) return;
-      const tile = opening ? sample : sample - JOIN;
-      const columns = opening ? ENTRY_COLUMNS : EXIT_COLUMNS;
-      const mix = (index % PREVIEW_STEP) / PREVIEW_STEP;
-      draw(sheet, tile, columns, PREVIEW_ROWS);
-      if (mix && tile + 1 < columns * PREVIEW_ROWS) {
-        ctx.globalAlpha = mix;
-        draw(sheet, tile + 1, columns, PREVIEW_ROWS);
+      // The full arc fits in one image. Blend neighboring angles at the
+      // current scroll position even if all frame requests are still pending.
+      if (!preview) return;
+      const sample = (index * LAST_TILE) / LAST;
+      const tile = Math.floor(sample);
+      draw(preview, tile, COLUMNS, ROWS);
+      if (tile < LAST_TILE && sample > tile) {
+        ctx.globalAlpha = sample - tile;
+        draw(preview, tile + 1, COLUMNS, ROWS);
         ctx.globalAlpha = 1;
       }
     }
@@ -284,8 +277,8 @@ export function mountFilm(canvas, frame, rendered) {
     if (raf == null) raf = requestAnimationFrame(tick);
   }
 
-  // Only the 91 KB opening is preloaded with the page. Give both short
-  // sequences a head start without blocking on a stalled download.
+  // Give the sweep priority, but start the other sources independently
+  // if the preview fails to arrive.
   function startStream() {
     if (disposed || stream) return;
     stream = createStream(refresh);
@@ -293,21 +286,16 @@ export function mountFilm(canvas, frame, rendered) {
     refresh();
   }
   const deadline = setTimeout(startStream, 1200);
-  function loadPreview(name) {
-    const image = new Image();
-    image.fetchPriority = 'high';
-    image.onload = () => {
-      if (disposed) return;
-      if (name === PREVIEW) entry = image;
-      else exit = image;
-      paint(Math.round(cursor));
-      if (entry && exit) startStream();
-    };
-    image.onerror = startStream;
-    image.src = BASE + name;
-  }
-  loadPreview(PREVIEW);
-  loadPreview('exit.webp');
+  const image = new Image();
+  image.fetchPriority = 'high';
+  image.onload = () => {
+    if (disposed) return;
+    preview = image;
+    paint(Math.round(cursor));
+    startStream();
+  };
+  image.onerror = startStream;
+  image.src = BASE + PREVIEW;
   schedule();
   const unsubscribe = frame.on('change', schedule);
   return () => {
@@ -316,6 +304,7 @@ export function mountFilm(canvas, frame, rendered) {
     cancelAnimationFrame(raf);
     clearTimeout(timer);
     clearTimeout(deadline);
+    image.onload = image.onerror = null;
     stream?.close();
   };
 }
