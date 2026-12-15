@@ -11,6 +11,8 @@ const LAST = 143;
 const PER_SHEET = 4;
 const GUIDE_STEP = 4;
 const GUIDE_TILES = 12;
+// Opening pose, short swipe and both native scroll stops, in tile order.
+const POSES = [0, 31, 45, 112];
 
 // Keep a sparse version of the whole turn for quick swipes. Only fetch
 // full-resolution frames at the playhead and one sheet ahead of it.
@@ -18,6 +20,7 @@ function mountFilm(canvas, frame, rendered) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return;
   const guides = [];
+  const poses = new Image();
   const detail = new Map();
   const failed = new Set();
   let disposed = false;
@@ -67,20 +70,27 @@ function mountFilm(canvas, frame, rendered) {
   function update() {
     const id = Math.floor(position / PER_SHEET);
     const next = id + direction;
+    const pose = POSES.indexOf(position);
     for (const key of detail.keys()) {
       if (key !== id && key !== next) detail.delete(key);
     }
-    if (detail.has(id)) {
+    if (pose !== -1 && poses.complete && poses.naturalWidth) {
+      paint(poses, pose, 2, 2, position);
+      return;
+    } else if (detail.has(id)) {
       paint(detail.get(id), position % PER_SHEET, 2, 2, position);
     } else {
       const sample = Math.floor(position / GUIDE_STEP);
       const page = Math.floor(sample / GUIDE_TILES);
       paint(guides[page], sample % GUIDE_TILES, 3, 4, sample * GUIDE_STEP);
     }
+    if (position === 0) return;
     if (!detail.has(id) && !failed.has(id)) loadDetail(id);
     else if (next >= 0 && next * PER_SHEET <= LAST) loadDetail(next);
   }
 
+  poses.onload = update;
+  poses.src = BASE + 'stops.webp';
   for (let id = 0; id * GUIDE_STEP * GUIDE_TILES <= LAST; id++) {
     const image = new Image();
     image.fetchPriority = id === 0 ? 'high' : 'low';
@@ -101,6 +111,7 @@ function mountFilm(canvas, frame, rendered) {
   });
   return () => {
     disposed = true;
+    poses.onload = null;
     unsubscribe();
     detail.clear();
     guides.length = 0;
@@ -150,6 +161,13 @@ export default function DriftFilm({ progress, scroll, paused, reduced }) {
         rel="preload"
         as="image"
         href={BASE + 'guide-0.webp'}
+        fetchPriority="high"
+        media="(prefers-reduced-motion: no-preference)"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href={BASE + 'stops.webp'}
         media="(prefers-reduced-motion: no-preference)"
       />
       <motion.div className={styles.film} style={{ opacity }}>
