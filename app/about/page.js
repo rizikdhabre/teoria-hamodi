@@ -54,12 +54,12 @@ export default function AboutPage() {
   const translate = useTranslationStrings(ABOUT_HEBREW_SOURCES);
   const t = useLandingText(translate);
   const licenseTypes = [
-    { id: 'car', photo: 'car', label: 'רכב פרטי (B)' },
-    { id: 'bus', photo: 'bus', label: 'רכב ציבורי (D)' },
-    { id: 'motorcycle', photo: 'rider', label: 'אופנוע (A)' },
-    { id: 'truck-c1', photo: 'truck', label: 'משאיות (C / C1)' },
-    { id: 'tractor', photo: 'tractor', label: 'טרקטור (1)' },
-    { id: 'jetski', photo: 'jetski', label: 'אופנוע ים' },
+    { id: 'car', photo: '/images/m4-course.webp', label: 'רכב פרטי (B)' },
+    { id: 'bus', photo: '/images/course-bus.webp', label: 'רכב ציבורי (D)' },
+    { id: 'motorcycle', photo: '/images/course-rider.webp', label: 'אופנוע (A)' },
+    { id: 'truck-c1', photo: '/images/course-truck.webp', label: 'משאיות (C / C1)' },
+    { id: 'tractor', photo: '/images/course-tractor.webp', label: 'טרקטור (1)' },
+    { id: 'jetski', photo: '/images/course-jetski.webp', label: 'אופנוע ים' },
   ];
 
   const stats = [
@@ -151,12 +151,7 @@ export default function AboutPage() {
         <div className={styles.gallery}>
           {licenseTypes.map((item) => (
             <Link key={item.id} href={`/#${item.id}`}>
-              <Image
-                src={`/images/course-${item.photo}.webp`}
-                alt=""
-                fill
-                unoptimized
-              />
+              <Image src={item.photo} alt="" fill unoptimized />
               <span>{t(item.label)}</span>
               <ArrowUpRight aria-hidden />
             </Link>
