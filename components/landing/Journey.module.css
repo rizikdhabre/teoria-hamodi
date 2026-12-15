@@ -123,6 +123,23 @@
   background-color: #040d14;
 }
 .film:not(:has([data-decoded])) { visibility: hidden; }
+
+/* Let the camera follow a swipe made before the player has hydrated. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .track { view-timeline-name: --drift; }
+    :global([data-paused='false']) .camera:not(:has([data-decoded])) > .art {
+      animation: approach linear both;
+      animation-timeline: --drift;
+      animation-range: contain 0% contain 38%;
+    }
+    @keyframes approach {
+      from { transform: none; }
+      45% { transform: translateX(2%) scale(1.07); }
+      to { transform: translateX(-2%) scale(1.11); }
+    }
+  }
+}
 .drift {
   max-width: none;
   height: auto;
