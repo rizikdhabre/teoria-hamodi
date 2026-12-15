@@ -101,18 +101,11 @@ function Opening({ progress, scroll, paused, reduced }) {
     [1, 1.17, 2.18, 3.6]
   );
   const push = useTransform(progress, [0, 0.15, 0.23], [1, 1.06, 1.18]);
-  const glow = useTransform(progress, [0, 0.026, 0.07], [0, 1, 0]);
-  const roof = useTransform(scroll, [0.01, 0.02], [1, 0]);
+  const roof = useTransform(scroll, [0, 0.008], [1, 0]);
   return (
     <>
       <motion.div className={styles.art} style={{ scale: push }}>
-        <Image
-          src="/images/drift-cover.webp"
-          alt=""
-          fill
-          priority
-          unoptimized
-        />
+        <Image src="/images/m4-cover.webp" alt="" fill priority unoptimized />
         <Exhaust progress={progress} paused={paused || reduced} />
         <div className={styles.lights} />
         <div className={styles.tail} />
@@ -130,7 +123,6 @@ function Opening({ progress, scroll, paused, reduced }) {
         </div>
         <motion.div className={styles.roof} style={{ opacity: roof }} />
       </motion.div>
-      <motion.div className={styles.flare} style={{ opacity: glow }} />
     </>
   );
 }

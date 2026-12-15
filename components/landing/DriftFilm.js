@@ -1,139 +1,169 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { motion, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useTransform } from 'framer-motion';
 import styles from './Journey.module.css';
 
-// The full drift fits in one small contact sheet (one frame in four).
-// Load detail around the playhead independently of video playback or seeking.
-const BASE = '/films/turn/';
-const QUICK = BASE + 'quick.webp';
-const LAST = 188;
-const PER_SHEET = 9;
+const BASE = '/films/m4/';
+const WIDTH = 1920;
+const HEIGHT = 1080;
+const LAST = 143;
+const PER_SHEET = 4;
+const GUIDE_STEP = 4;
+const GUIDE_TILES = 12;
 
-function mountFilm(canvas, frame) {
+// Keep a sparse version of the whole turn for quick swipes. Only fetch
+// full-resolution frames at the playhead and one sheet ahead of it.
+function mountFilm(canvas, frame, rendered) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) return;
-  const sheets = new Map();
+  const guides = [];
+  const detail = new Map();
   const failed = new Set();
   let disposed = false;
+  let pending = false;
   let position = Math.round(frame.get());
   let direction = 1;
   let lastImage;
   let lastTile;
 
-  function paint() {
-    if (disposed) return;
-    const detail = sheets.get(Math.floor(position / PER_SHEET));
-    const sharp = !!detail?.naturalWidth && detail.complete;
-    const image = sharp ? detail : quick;
-    if (!image.complete || !image.naturalWidth) return;
-    const tile = sharp ? position % PER_SHEET : Math.round(position / 4);
-    if (image === lastImage && tile === lastTile) return;
-    const columns = sharp ? 3 : 8;
-    const width = image.naturalWidth / columns;
-    const height = image.naturalHeight / (sharp ? 3 : 6);
+  function paint(image, tile, columns, rows, index) {
+    if (!image || (lastImage === image && lastTile === tile)) return;
+    const w = image.naturalWidth / columns;
+    const h = image.naturalHeight / rows;
     ctx.drawImage(
       image,
-      (tile % columns) * width,
-      Math.floor(tile / columns) * height,
-      width,
-      height,
+      (tile % columns) * w,
+      Math.floor(tile / columns) * h,
+      w,
+      h,
       0,
       0,
-      canvas.width,
-      canvas.height
+      WIDTH,
+      HEIGHT
     );
     lastImage = image;
     lastTile = tile;
+    rendered.set(index);
     if (!canvas.dataset.decoded) canvas.dataset.decoded = 'true';
   }
 
-  function loadSheet(id) {
-    if (id < 0 || id * PER_SHEET > LAST || sheets.has(id) || failed.has(id))
-      return;
+  async function loadDetail(id) {
+    if (pending || detail.has(id) || failed.has(id)) return;
+    pending = true;
     const image = new Image();
-    sheets.set(id, image);
-    image.onload = paint;
-    image.onerror = () => failed.add(id);
-    image.src = BASE + 'high-' + String(id + 1).padStart(2, '0') + '.webp';
-  }
-
-  function move(value) {
-    const next = Math.round(value);
-    if (next !== position) direction = Math.sign(next - position);
-    position = next;
-    const page = Math.floor(position / PER_SHEET);
-    // Retain at most three detail sheets, even after multiple round trips.
-    for (const [id, image] of sheets) {
-      if (Math.abs(page - id) > 1) {
-        image.onload = image.onerror = null;
-        sheets.delete(id);
-      }
+    image.src = BASE + 'frame-' + id + '.webp';
+    try {
+      await image.decode();
+      if (!disposed) detail.set(id, image);
+    } catch {
+      failed.add(id);
     }
-    loadSheet(page);
-    loadSheet(page + direction);
-    paint();
+    pending = false;
+    // A flick may have crossed many sheets while this one decoded.
+    if (!disposed) update();
   }
 
-  const quick = new Image();
-  quick.fetchPriority = 'high';
-  quick.onload = paint;
-  quick.src = QUICK;
-  move(position);
-  const unsubscribe = frame.on('change', move);
+  function update() {
+    const id = Math.floor(position / PER_SHEET);
+    const next = id + direction;
+    for (const key of detail.keys()) {
+      if (key !== id && key !== next) detail.delete(key);
+    }
+    if (detail.has(id)) {
+      paint(detail.get(id), position % PER_SHEET, 2, 2, position);
+    } else {
+      const sample = Math.floor(position / GUIDE_STEP);
+      const page = Math.floor(sample / GUIDE_TILES);
+      paint(guides[page], sample % GUIDE_TILES, 3, 4, sample * GUIDE_STEP);
+    }
+    if (!detail.has(id) && !failed.has(id)) loadDetail(id);
+    else if (next >= 0 && next * PER_SHEET <= LAST) loadDetail(next);
+  }
+
+  for (let id = 0; id * GUIDE_STEP * GUIDE_TILES <= LAST; id++) {
+    const image = new Image();
+    image.fetchPriority = id === 0 ? 'high' : 'low';
+    image.onload = () => {
+      if (disposed) return;
+      guides[id] = image;
+      update();
+    };
+    image.src = BASE + 'guide-' + id + '.webp';
+  }
+  update();
+  const unsubscribe = frame.on('change', (value) => {
+    const next = Math.round(value);
+    if (next === position) return;
+    direction = Math.sign(next - position);
+    position = next;
+    update();
+  });
   return () => {
     disposed = true;
     unsubscribe();
-    quick.onload = null;
-    for (const image of sheets.values()) image.onload = image.onerror = null;
+    detail.clear();
+    guides.length = 0;
   };
 }
 
 export default function DriftFilm({ progress, scroll, paused, reduced }) {
   const canvas = useRef(null);
-  // Reveal on the finger movement itself. Only the camera trails the swipe.
-  const cut = useTransform(scroll, [0, 0.044], ['-20%', '120%']);
-  const x = useTransform(
-    progress,
-    [0, 0.13, 0.29, 0.46, 0.59, 0.74],
-    ['0%', '2%', '6%', '0%', '-4%', '0%']
-  );
-  const y = useTransform(
-    progress,
-    [0, 0.17, 0.4, 0.66, 0.8],
-    ['0%', '3%', '8%', '6%', '0%']
-  );
+  const rendered = useMotionValue(0);
+  const opacity = useTransform(scroll, [0, 0.008], [0, 1]);
   const frame = useTransform(
     progress,
-    [0, 0.05, 0.14, 1 / 3, 0.48, 0.56, 2 / 3, 0.78],
-    [0, 24, 43, 65, 89, 111, 134, LAST]
+    [0, 0.04, 0.15, 1 / 3, 0.48, 0.57, 2 / 3, 0.79],
+    [0, 18, 32, 45, 63, 84, 112, LAST]
   );
-  const zoom = useTransform(
-    progress,
-    [0, 0.08, 0.2, 0.33, 0.46, 0.6, 0.77],
-    [1.36, 1.2, 1.12, 1.27, 1.01, 1.1, 1.59]
+  // Frame the actual pixels on screen, even when loading over a slow link.
+  // The car is widest in profile and its nose moves left during the slide.
+  const wide = useTransform(
+    rendered,
+    [0, 24, 45, 65, 112, LAST],
+    [1, 1, 1.18, 1, 1, 1.06]
+  );
+  const offset = useTransform(
+    rendered,
+    [0, 15, 40, 85, 112, LAST],
+    ['0svh', '2svh', '10svh', '10svh', '6svh', '3svh']
+  );
+  const angles = [0, 18, 26, 34, 45, 55, 68, 81, 94, 105, 115, LAST];
+  const portrait = useTransform(
+    rendered,
+    angles,
+    [1, 0.82, 0.86, 1.07, 1.35, 1.08, 0.75, 0.7, 0.71, 0.79, 0.87, 1.06]
+  );
+  const pan = useTransform(
+    rendered,
+    angles,
+    [0, 3.6, 3, 1, 1, 4, 3.6, 6.8, 8, 7.2, 5.4, 2].map((x) => x + 'vw')
   );
   useEffect(() => {
     if (reduced || paused) return;
-    return mountFilm(canvas.current, frame);
-  }, [frame, paused, reduced]);
+    return mountFilm(canvas.current, frame, rendered);
+  }, [frame, paused, reduced, rendered]);
 
   return (
     <>
       <link
         rel="preload"
         as="image"
-        href={QUICK}
+        href={BASE + 'guide-0.webp'}
         media="(prefers-reduced-motion: no-preference)"
       />
-      <motion.div className={styles.film} style={{ '--cut': cut }}>
+      <motion.div className={styles.film} style={{ opacity }}>
         <motion.canvas
-          width={960}
-          height={540}
-          className={styles.drift}
+          width={WIDTH}
+          height={HEIGHT}
+          className={`${styles.art} ${styles.drift}`}
           ref={canvas}
-          style={{ scale: zoom, x, y }}
+          style={{
+            '--wide': wide,
+            '--offset': offset,
+            '--portrait': portrait,
+            '--pan': pan,
+          }}
         />
       </motion.div>
     </>

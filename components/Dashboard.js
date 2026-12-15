@@ -178,7 +178,7 @@ export default function HomePage() {
         {
           id: 'car',
           name: 'רכב פרטי B',
-          image: '/images/course-car.webp',
+          image: '/images/m4-course.webp',
           link: '/courses/car',
         },
         {
