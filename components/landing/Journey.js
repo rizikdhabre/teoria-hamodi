@@ -220,7 +220,6 @@ export default function Journey({ courses }) {
       <motion.div className={`${styles.stage} ${layout.panel}`} style={frame}>
         <div className={styles.camera} aria-hidden="true">
           <DriftFilm
-            progress={progress}
             scroll={scrollYProgress}
             paused={paused}
             reduced={reduced}
