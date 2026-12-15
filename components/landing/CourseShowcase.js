@@ -3,10 +3,11 @@
 import Image from 'next/image';
 import { useRef } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useTranslationStrings } from '@/app/context/TranslationContext';
 import { useLandingText } from './copy';
 import useReel from './useReel';
+import useHandoff from './useHandoff';
 import layout from './Landing.module.css';
 import styles from './CourseShowcase.module.css';
 
@@ -32,16 +33,7 @@ export default function CourseShowcase({
   const Prev = dir === 'rtl' ? ChevronRight : ChevronLeft;
   const origin = useRef(null);
 
-  // The screen opens from a letterbox as it enters the viewport.
-  const { scrollYProgress } = useScroll({
-    target: track,
-    offset: ['start end', 'start start'],
-  });
-  const clipPath = useTransform(
-    scrollYProgress,
-    [0, 0.95],
-    ['inset(0% 15% 22% 15% round 36px)', 'inset(0% 0% 0% 0% round 0px)']
-  );
+  const frame = useHandoff(track, true);
 
   return (
     <section
@@ -62,10 +54,10 @@ export default function CourseShowcase({
         />
       ))}
       <motion.div
-        className={styles.stage}
+        className={`${styles.stage} ${layout.panel}`}
         ref={stage}
         data-running={running}
-        style={{ clipPath }}
+        style={frame}
         onTouchStart={(e) => {
           origin.current = e.touches[0];
         }}

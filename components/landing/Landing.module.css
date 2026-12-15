@@ -1,4 +1,5 @@
 .page {
+  overflow-x: clip;
   --accent: #ff423e;
   --gutter: 6.3vw;
   --rule: #101b2626;
@@ -6,6 +7,24 @@
   background: #f7f8fa;
   color: #111722;
   font-family: 'Manrope Variable', 'Alexandria Variable', 'Heebo Variable', sans-serif;
+}
+
+/* The drift and the live course selector share the final viewport. */
+.page:has(.panel) { background: #060c11; }
+.page:has(.panel) .benefits { background-color: #f7f8fa; }
+:global(.dark) .page:has(.panel) .benefits { background-color: #080f15; }
+@media (prefers-reduced-motion: no-preference) {
+  .page .panel {
+    transform: translate3d(calc(var(--travel, 0) * 100%), calc(var(--lift, 0) * 1%), 0)
+      scale(var(--frame-scale, 1));
+    border-radius: calc(var(--rounding, 0) * 1px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 10/11) {
+  .page .panel {
+    transform: translate3d(0, calc((var(--lift, 0) + var(--travel, 0) * 100) * 1%), 0)
+      scale(var(--frame-scale, 1));
+  }
 }
 
 /* Keep the stops stable as mobile browser controls expand and collapse. */
@@ -74,7 +93,10 @@
   transition: opacity .2s, transform .2s;
 }
 .page .playback:is(:hover,:focus-visible) { background: #d92d2c; }
-.playback:is(:hover,:focus-visible) span { opacity: 1; transform: none; }
+.playback:focus-visible span { opacity: 1; transform: none; }
+@media (hover: hover) {
+  .playback:hover span { opacity: 1; transform: none; }
+}
 .page:has(input[type='password']) .playback { visibility: hidden; }
 .page:has(input[type='password']) + :global(div.fixed) { visibility: hidden; }
 @media (max-width: 740px), (max-aspect-ratio: 9/10) {

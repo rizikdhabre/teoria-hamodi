@@ -2,10 +2,11 @@
   position: relative;
   --step-height: 70svh;
   height: calc(100dvh + var(--steps) * var(--step-height));
-  background: #050a0d;
   outline: none;
+  pointer-events: none;
 }
 .stage {
+  pointer-events: auto;
   --running: running;
   --film-height: clamp(5.6rem, 12.8svh, 10rem);
   position: sticky;
@@ -315,11 +316,9 @@
   .strip { margin: 0 3.75rem; }
   .strip button span { display: none; }
 }
-:global([data-paused='true']) .stage { clip-path: none !important; }
 :global([data-paused='true']) .stage :is(.caption *, .count strong, .scene) { animation: none; transition: none; }
 @keyframes dissolve { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .stage { clip-path: none !important; }
   .stage :is(.caption *, .count strong, .scene, .scene img) { animation: none; transition: none; }
   :global([data-paused='false']) .stage .scene[data-active='true'] { animation: dissolve .46s both; }
 }
