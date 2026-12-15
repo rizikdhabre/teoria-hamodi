@@ -151,11 +151,12 @@ function Highlights({ courses, progress, label, dir }) {
       {courses.map((course) => (
         <a key={course.id} href={'#' + course.id}>
           <Image
-            src={course.image}
+            src={course.thumbnail}
             alt=""
             fill
             unoptimized
-            fetchPriority="low"
+            loading="eager"
+            fetchPriority="high"
           />
           <span>{course.title}</span>
         </a>

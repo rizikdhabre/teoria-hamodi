@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import styles from './Journey.module.css';
-import { BASE, LAST, PREVIEW, mountFilm } from './driftPlayer';
+import { BASE, LAST, FRONT, PREVIEW, mountFilm, stillUrl } from './driftPlayer';
 
 export default function DriftFilm({ scroll, paused, reduced }) {
   const canvas = useRef(null);
@@ -12,7 +12,7 @@ export default function DriftFilm({ scroll, paused, reduced }) {
   const frame = useTransform(
     scroll,
     [0, 0.028, 0.07, 0.14, 0.23, 1 / 3, 0.44, 0.57, 2 / 3, 0.81, 1],
-    [0, 24, 48, 71, 94, 120, 165, 235, 298, 349, LAST]
+    [0, 24, 48, 71, 94, FRONT, 165, 235, 298, 349, LAST]
   );
   // Frame the actual pixels on screen, even when loading over a slow link.
   // The car is widest in profile and its nose moves left during the slide.
@@ -71,6 +71,13 @@ export default function DriftFilm({ scroll, paused, reduced }) {
         rel="preload"
         as="image"
         href={BASE + PREVIEW}
+        fetchPriority="high"
+        media="(prefers-reduced-motion: no-preference)"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href={stillUrl(FRONT)}
         fetchPriority="high"
         media="(prefers-reduced-motion: no-preference)"
       />

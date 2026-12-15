@@ -245,6 +245,7 @@ export default function HomePage() {
   const allCourses = courseGroups.flatMap((group) =>
     group.courses.map((course) => ({
       ...course,
+      thumbnail: course.image.replace('/images/', '/images/course-thumbs/'),
       title: t(course.name).trim(),
       group: groupLabel(t(group.title)),
     }))

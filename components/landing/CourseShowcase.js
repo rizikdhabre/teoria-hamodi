@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useRef } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useInView } from 'framer-motion';
 import { useTranslationStrings } from '@/app/context/TranslationContext';
 import { useLandingText } from './copy';
 import useReel from './useReel';
@@ -34,6 +34,10 @@ export default function CourseShowcase({
   const origin = useRef(null);
 
   const frame = useHandoff(track, true);
+  // The offscreen carousel shares the same sticky viewport as the drift.
+  // Wait until the approach to load the big scenes, starting with the car.
+  const near = useInView(track, { once: true, margin: '0px 0px 70% 0px' });
+  const entered = useInView(stage, { once: true, amount: 0.25 });
 
   return (
     <section
@@ -81,10 +85,14 @@ export default function CourseShowcase({
             >
               <Image
                 unoptimized
-                src={course.image}
+                src={
+                  entered || (near && i === index)
+                    ? course.image
+                    : course.thumbnail
+                }
                 fill
                 alt=""
-                fetchPriority="low"
+                fetchPriority={i === index && near ? 'high' : 'low'}
               />
             </div>
           ))}
@@ -150,7 +158,7 @@ export default function CourseShowcase({
             >
               <Image
                 unoptimized
-                src={course.image}
+                src={course.thumbnail}
                 fill
                 alt=""
                 fetchPriority="low"

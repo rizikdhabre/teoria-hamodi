@@ -4,11 +4,11 @@ export const PREVIEW = 'sweep.webp';
 const COLUMNS = 8;
 const ROWS = 6;
 const LAST_TILE = COLUMNS * ROWS - 1;
-const POSES = [0, 120, 298, LAST];
+export const FRONT = 120;
 export const GROUP = 48;
 const STEP = 3;
 const AHEAD = 18;
-const PER_SHEET = 6;
+export const stillUrl = (index) => BASE + 'stills/' + index + '.webp';
 
 // Keep the drift tied to the finger, with a short coast at the end of a
 // flick. Bound the distance travelled during a missed animation tick.
@@ -82,7 +82,7 @@ function createStream(refresh) {
     try {
       const response = await fetch(BASE + name, {
         signal,
-        priority: fill ? 'low' : 'high',
+        priority: 'low',
       });
       if (!response.ok) return;
       const bytes = await response.arrayBuffer();
@@ -158,9 +158,9 @@ export function mountFilm(canvas, frame, rendered) {
   if (!ctx) return;
   let stream;
   let preview;
-  let poses;
-  let still;
-  let stillPage;
+  // Keep only the front pose and the last stop decoded.
+  const stills = new Map();
+  let pendingStill;
   let timer;
   let raf;
   let lastTime;
@@ -187,19 +187,15 @@ export function mountFilm(canvas, frame, rendered) {
   }
 
   function paint(index) {
-    const pose = POSES.indexOf(index);
-    const page = Math.floor(index / PER_SHEET);
+    const still = stills.get(index);
     const exact = stream?.ready.get(index);
-    const hasPose = pose !== -1 && poses;
     const base = index - (index % STEP);
     const before = stream?.ready.get(base);
     const after = stream?.ready.get(base + STEP);
-    const quality =
-      hasPose || page === stillPage ? 4 : exact ? 3 : before && after ? 2 : 1;
+    const quality = still ? 4 : exact ? 3 : before && after ? 2 : 1;
     if (index === lastIndex && quality <= lastQuality) return;
 
-    if (hasPose) draw(poses, pose, 2, 2);
-    else if (page === stillPage) draw(still, index % PER_SHEET, 2, 3);
+    if (still) draw(still);
     else if (exact) draw(exact);
     else if (before && after) {
       draw(before);
@@ -232,25 +228,40 @@ export function mountFilm(canvas, frame, rendered) {
     paint(index);
   }
 
-  // Large HD sheets never compete with the moving sequence for decoders.
-  // The four main stops are ready together, other stops sharpen on demand.
-  async function sharpen(page) {
+  // The head-on shot is already preloaded in the page. For every other
+  // stop request just one full-size frame while the car is still coasting.
+  async function sharpen(index) {
+    if (disposed || stills.has(index) || index === 0) return;
     const image = new Image();
+    image.fetchPriority = 'high';
     image.decoding = 'async';
-    image.fetchPriority = page == null ? 'high' : 'auto';
-    image.src = BASE + (page == null ? 'keyframes' : 'turn-' + page) + '.webp';
+    if (index !== FRONT) {
+      pendingStill?.removeAttribute('src');
+      pendingStill = image;
+    }
+    image.src = stillUrl(index);
     try {
       await image.decode();
     } catch {
       return;
     }
-    if (disposed) return;
-    if (page == null) poses = image;
-    else if (page === Math.floor(Math.round(cursor) / PER_SHEET)) {
-      still = image;
-      stillPage = page;
+    if (disposed || (index !== FRONT && pendingStill !== image)) return;
+    if (index !== FRONT) {
+      pendingStill = null;
+      for (const key of stills.keys()) {
+        if (key !== FRONT) stills.delete(key);
+      }
     }
-    paint(Math.round(cursor));
+    stills.set(index, image);
+    if (Math.round(cursor) === index) paint(index);
+  }
+
+  function retarget() {
+    const target = Math.round(frame.get());
+    clearTimeout(timer);
+    if (target && target !== FRONT && !stills.has(target))
+      timer = setTimeout(() => sharpen(target), 110);
+    schedule();
   }
 
   function tick(time) {
@@ -263,17 +274,10 @@ export function mountFilm(canvas, frame, rendered) {
     lastTime = time;
     refresh();
     if (cursor !== target) schedule();
-    else {
-      lastTime = null;
-      const index = Math.round(cursor);
-      const page = Math.floor(index / PER_SHEET);
-      if (!POSES.includes(index) && page !== stillPage)
-        timer = setTimeout(() => sharpen(page), 100);
-    }
+    else lastTime = null;
   }
 
   function schedule() {
-    clearTimeout(timer);
     if (raf == null) raf = requestAnimationFrame(tick);
   }
 
@@ -282,7 +286,6 @@ export function mountFilm(canvas, frame, rendered) {
   function startStream() {
     if (disposed || stream) return;
     stream = createStream(refresh);
-    sharpen();
     refresh();
   }
   const deadline = setTimeout(startStream, 1200);
@@ -296,8 +299,9 @@ export function mountFilm(canvas, frame, rendered) {
   };
   image.onerror = startStream;
   image.src = BASE + PREVIEW;
-  schedule();
-  const unsubscribe = frame.on('change', schedule);
+  sharpen(FRONT);
+  retarget();
+  const unsubscribe = frame.on('change', retarget);
   return () => {
     disposed = true;
     unsubscribe();
@@ -305,6 +309,8 @@ export function mountFilm(canvas, frame, rendered) {
     clearTimeout(timer);
     clearTimeout(deadline);
     image.onload = image.onerror = null;
+    pendingStill?.removeAttribute('src');
+    stills.clear();
     stream?.close();
   };
 }
