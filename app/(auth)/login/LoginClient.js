@@ -3,11 +3,16 @@
 import { signIn } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import HeartAnimation from '@/components/ui/HeartAnimation';
+import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, LoaderCircle } from 'lucide-react';
 import { useTranslationStrings } from '@/app/context/TranslationContext';
+import { loginHref } from '@/lib/loginHref.mjs';
+
+const HeartAnimation = dynamic(() => import('@/components/ui/HeartAnimation'), {
+  ssr: false,
+});
 
 const LOGIN_HEBREW_SOURCES = [
   'אנא מלא את כל השדות',
@@ -66,14 +71,19 @@ function Input({ label, type, name, rightIcon }) {
   );
 }
 
-function Button({ text }) {
+function Button({ text, pending = false }) {
   return (
     <button
       type="submit"
+      disabled={pending}
+      aria-busy={pending}
       className="relative w-full h-[45px] rounded-full border-2 border-[#e46033] font-semibold text-gray-900 dark:text-white overflow-hidden z-10 group"
     >
       <span className="absolute inset-0 -top-full bg-linear-to-b from-[#25252b] via-[#e46033] to-[#25252b] group-hover:top-0 transition-all duration-500"></span>
-      <span className="relative z-10">{text}</span>
+      <span className="relative z-10 inline-flex items-center gap-2">
+        {text}
+        {pending && <LoaderCircle className="animate-spin" size={17} aria-hidden />}
+      </span>
     </button>
   );
 }
@@ -83,6 +93,7 @@ export default function LoginClient({ callbackUrl }) {
   const [fetchError, setFetchError] = useState('');
   const [fetchedPassword, setFetchedPassword] = useState('');
   const [loginError, setLoginError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslationStrings([
@@ -117,22 +128,27 @@ export default function LoginClient({ callbackUrl }) {
 
   const handleSignin = async (e) => {
     e.preventDefault();
+    if (signingIn) return;
+    setLoginError('');
+    setSigningIn(true);
     const formData = new FormData(e.target);
-    const identifier1 = formData.get('username');
-    const identifier = identifier1.toLowerCase();
-    const password = formData.get('password');
-    const res = await signIn('credentials', {
-      identifier,
-      password,
-      redirect: false,
-      callbackUrl,
-    });
-
-    if (res.error) {
-      setLoginError(res.error);
-      return;
+    try {
+      const res = await signIn('credentials', {
+        identifier: formData.get('username').toLowerCase(),
+        password: formData.get('password'),
+        redirect: false,
+        callbackUrl,
+      });
+      if (!res?.ok || res.error) {
+        setLoginError(res?.error || 'שגיאת שרת, נסה שוב');
+        setSigningIn(false);
+        return;
+      }
+      router.push(callbackUrl);
+    } catch {
+      setLoginError('שגיאת שרת, נסה שוב');
+      setSigningIn(false);
     }
-    router.push(callbackUrl);
   };
 
   // 🔹 STATE DERIVED FROM URL
@@ -220,10 +236,11 @@ export default function LoginClient({ callbackUrl }) {
                     {t(loginError)}
                   </p>
                 )}
-                <Button text={t('כניסה')} />
+                <Button text={t('כניסה')} pending={signingIn} />
                 <button
                   type="button"
-                  onClick={() => router.push('/login?mode=fetchPassword')}
+                  disabled={signingIn}
+                  onClick={() => router.push(loginHref(callbackUrl, true))}
                   className="text-orange-600 font-semibold hover:underline"
                 >
                   {t('שחזור סיסמה')}
@@ -277,7 +294,7 @@ export default function LoginClient({ callbackUrl }) {
               )}
               <button
                 type="button"
-                onClick={() => router.push('/login')}
+                onClick={() => router.push(loginHref(callbackUrl))}
                 className="text-[#e46033] font-semibold hover:underline p-5"
               >
                 {t('כניסה')}

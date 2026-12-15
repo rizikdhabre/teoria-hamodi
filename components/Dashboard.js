@@ -5,14 +5,15 @@ import CourseShowcase from './landing/CourseShowcase';
 import Journey from './landing/Journey';
 import { useLandingText } from './landing/copy';
 import styles from './landing/Landing.module.css';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useTransition } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import axios from 'axios';
 import { useLanguage } from '@/app/context/LanguageContext';
 import { useTranslationStrings } from '@/app/context/TranslationContext';
+import { SEA_COURSE_TYPES } from '@/lib/courseTypes.mjs';
+import { loginHref } from '@/lib/loginHref.mjs';
 
-const RESTRICTED_COURSES = ['jetski', 'boat'];
 const DASHBOARD_HEBREW_SOURCES = [
   'יש להזין  PIN',
   'שגיאת שרת, נסה שוב',
@@ -63,6 +64,7 @@ export default function HomePage() {
   const { dir } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [openingCourse, navigate] = useTransition();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -86,27 +88,13 @@ export default function HomePage() {
   };
 
   const handleCourses = (course) => {
-    const isRestrictedCourse = RESTRICTED_COURSES.includes(course.id);
-
-    if (status === 'loading') {
+    if (!course.login && SEA_COURSE_TYPES.includes(course.id)) {
+      openPasswordModal(course.questions);
       return;
     }
 
-    if (status !== 'authenticated') {
-      const callbackUrl = isRestrictedCourse
-        ? `/?courseAccess=${course.id}`
-        : course.link;
-
-      router.push(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
-      return;
-    }
-
-    if (isRestrictedCourse) {
-      openPasswordModal(course.link);
-      return;
-    }
-
-    router.push(course.link);
+    // The login route checks the session server-side, even on an early tap.
+    navigate(() => router.push(course.login || course.questions));
   };
 
   const handleFetchNewPassword = async () => {
@@ -163,11 +151,11 @@ export default function HomePage() {
     }
 
     const requestedCourse = searchParams.get('courseAccess');
-    if (!requestedCourse || !RESTRICTED_COURSES.includes(requestedCourse)) {
+    if (!SEA_COURSE_TYPES.includes(requestedCourse)) {
       return;
     }
 
-    openPasswordModal(`/courses/${requestedCourse}`);
+    openPasswordModal(`/courses/${requestedCourse}/questions`);
     router.replace('/');
   }, [router, searchParams, status]);
 
@@ -243,12 +231,21 @@ export default function HomePage() {
   ];
 
   const allCourses = courseGroups.flatMap((group) =>
-    group.courses.map((course) => ({
-      ...course,
-      thumbnail: course.image.replace('/images/', '/images/course-thumbs/'),
-      title: t(course.name).trim(),
-      group: groupLabel(t(group.title)),
-    }))
+    group.courses.map((course) => {
+      // The two truck cards have different carousel IDs and route names.
+      const questions = `${course.link}/questions`;
+      const destination = SEA_COURSE_TYPES.includes(course.id)
+        ? `/?courseAccess=${course.id}`
+        : questions;
+      return {
+        ...course,
+        questions,
+        login: status === 'authenticated' ? null : loginHref(destination),
+        thumbnail: course.image.replace('/images/', '/images/course-thumbs/'),
+        title: t(course.name).trim(),
+        group: groupLabel(t(group.title)),
+      };
+    })
   );
   const featured = ['car', 'motorcycle', 'boat'].map((id) => {
     const c = allCourses.find((course) => course.id === id);
@@ -272,7 +269,7 @@ export default function HomePage() {
         intro={t('בחר את סוג הרישיון שלך ותתחיל להתקדם — צעד אחר צעד להצלחה!')}
         start={t('התחל עכשיו')}
         onStart={handleCourses}
-        loading={status === 'loading'}
+        loading={openingCourse}
         dir={dir}
       />
 

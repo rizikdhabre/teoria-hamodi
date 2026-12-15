@@ -16,7 +16,13 @@ export default function HeartAnimation() {
     );
     camera.position.z = 400; // smaller zoom for small heart
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ alpha: true });
+    } catch {
+      // The login form remains usable on devices without WebGL.
+      return;
+    }
     renderer.setPixelRatio(window.devicePixelRatio > 1 ? 2 : 1);
     renderer.setSize(
       containerRef.current.clientWidth,
@@ -72,16 +78,17 @@ export default function HeartAnimation() {
     particles.position.y += 100;
     scene.add(particles);
 
-    gsap.fromTo(
+    const rotation = gsap.fromTo(
       scene.rotation,
       { y: -0.15 },
       { y: 0.15, repeat: -1, yoyo: true, ease: "power2.inOut", duration: 3 }
     );
 
+    let frame;
     const render = () => {
       geometry.setFromPoints(vertices);
       renderer.render(scene, camera);
-      requestAnimationFrame(render);
+      frame = requestAnimationFrame(render);
     };
     render();
 
@@ -98,7 +105,13 @@ export default function HeartAnimation() {
 
     return () => {
       window.removeEventListener("resize", handleResize);
-      containerRef.current?.removeChild(renderer.domElement);
+      cancelAnimationFrame(frame);
+      tl.kill();
+      rotation.kill();
+      geometry.dispose();
+      material.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
     };
   }, []);
 

@@ -1,8 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef } from 'react';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-react';
 import { motion, useInView } from 'framer-motion';
 import { useTranslationStrings } from '@/app/context/TranslationContext';
 import { useLandingText } from './copy';
@@ -28,6 +29,7 @@ export default function CourseShowcase({
   const translate = useTranslationStrings(['הקורס הבא', 'הקורס הקודם']);
   const t = useLandingText(translate);
   const selected = courses[index];
+  const router = useRouter();
   const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
   const Next = dir === 'rtl' ? ChevronLeft : ChevronRight;
   const Prev = dir === 'rtl' ? ChevronRight : ChevronLeft;
@@ -38,6 +40,11 @@ export default function CourseShowcase({
   // Wait until the approach to load the big scenes, starting with the car.
   const near = useInView(track, { once: true, margin: '0px 0px 70% 0px' });
   const entered = useInView(stage, { once: true, amount: 0.25 });
+
+  // Warm only the visible choice. Protected question data waits for sign-in.
+  useEffect(() => {
+    if (near && selected.login) router.prefetch(selected.login);
+  }, [near, router, selected.login]);
 
   return (
     <section
@@ -60,7 +67,7 @@ export default function CourseShowcase({
       <motion.div
         className={`${styles.stage} ${layout.panel}`}
         ref={stage}
-        data-running={running}
+        data-running={running && !loading}
         style={frame}
         onTouchStart={(e) => {
           origin.current = e.touches[0];
@@ -124,11 +131,17 @@ export default function CourseShowcase({
             <button
               type="button"
               className={styles.start}
+              aria-busy={loading}
               disabled={loading}
               onClick={() => onStart(selected)}
               aria-label={start + ' · ' + selected.title}
             >
-              {start} <Arrow size={21} aria-hidden />
+              {start}
+              {loading ? (
+                <LoaderCircle size={21} className="animate-spin" aria-hidden />
+              ) : (
+                <Arrow size={21} aria-hidden />
+              )}
             </button>
             <button
               type="button"

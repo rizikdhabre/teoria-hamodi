@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useTransition, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { fetchQuestionsByRange } from '../actions';
 import { useLanguage } from '@/app/context/LanguageContext';
 import { useTranslationStrings } from '@/app/context/TranslationContext';
@@ -12,6 +13,12 @@ const QUESTION_SHELL_HEBREW_SOURCES = [
   '→ אחורה',
   'הבא ←',
 ];
+
+const COURSE_MENU_LABELS = {
+  AR: 'خيارات الدورة والامتحان',
+  HE: 'אפשרויות הקורס והמבחן',
+  EN: 'Course options and exam',
+};
 
 /* ---------------- Question Card ---------------- */
 
@@ -306,6 +313,12 @@ export default function QuestionsClient({
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
         {/* MAP */}
         <div>
+          <Link
+            href={`/courses/${type}`}
+            className="mb-3 block rounded-xl border border-gray-300 py-2 text-center font-medium hover:underline dark:border-gray-600"
+          >
+            {COURSE_MENU_LABELS[lang]}
+          </Link>
           <div className="lg:hidden mb-2">
             <button
               onClick={() => setMapOpen((v) => !v)}
