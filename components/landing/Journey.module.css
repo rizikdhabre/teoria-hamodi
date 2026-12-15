@@ -33,6 +33,10 @@
   transform-origin: 50% 60%;
 }
 .art img { object-fit: fill; }
+.foreground { z-index: 2; }
+@media (min-aspect-ratio: 10/11) {
+  .foreground { mask-image: linear-gradient(transparent 17%, black 27%); }
+}
 .camera { --frame-width: max(100%, min(146vw, 178dvh)); }
 .roof {
   /* This is the same photograph. Only the portion of the roof in front
@@ -224,7 +228,7 @@
 .meter { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--accent); transform-origin: left; }
 .meter:dir(rtl) { transform-origin: right; }
 .highlights { display: none; }
-@media (max-aspect-ratio: 10/11) and (prefers-reduced-motion: no-preference) {
+@media (max-aspect-ratio: 10/11) {
   .highlights {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -310,8 +314,9 @@
 :global([data-paused='true']) .stage * { animation-play-state: paused; }
 :global([data-paused='true']) .stage :is(.caption, .actions, .letters svg, .letters span:last-child::after) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .track, :global([data-paused='true']) .track { height: 100dvh; margin-block-end: 0; }
-  .track > span, .film, .smoke, .filmTitle, .flare, .meter { display: none; }
-  .stage * { animation: none !important; transition: none !important; }
-  .letters, .letters span, .art, .copy { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+  :global([data-manual='false']) .track { height: 100dvh; margin-block-end: 0; }
+  :global([data-manual='false']) .track > span,
+  :global([data-manual='false']) .stage :is(.film, .smoke, .filmTitle, .flare, .meter, .highlights) { display: none; }
+  :global([data-manual='false']) .stage * { animation: none !important; transition: none !important; }
+  :global([data-manual='false']) .stage :is(.letters, .letters span, .art, .copy, .roof) { opacity: 1 !important; visibility: visible !important; transform: none !important; }
 }

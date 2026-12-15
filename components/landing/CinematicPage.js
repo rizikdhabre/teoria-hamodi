@@ -10,13 +10,13 @@ import { useLandingText } from './copy';
 import styles from './Landing.module.css';
 
 export default function CinematicPage({ children }) {
-  const [paused, setPaused] = usePlayback();
+  const [paused, setPaused, manual] = usePlayback();
   const translate = useTranslationStrings(['עצירת התנועה', 'הפעלת התנועה']);
   const t = useLandingText(translate);
   const label = paused ? t('הפעלת התנועה') : t('עצירת התנועה');
 
   return (
-    <main className={styles.page} data-paused={paused}>
+    <main className={styles.page} data-paused={paused} data-manual={manual}>
       <button
         className={styles.playback}
         type="button"

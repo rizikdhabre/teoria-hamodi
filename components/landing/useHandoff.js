@@ -4,10 +4,16 @@ import { useScroll, useSpring, useTransform } from 'framer-motion';
 
 // The two sticky sections share one viewport. Follow that same interval
 // from opposite ends so both frames stay on the same rail in reverse too.
-export default function useHandoff(track, incoming) {
+export default function useHandoff(track, incoming, compact = false) {
+  // The static cover is only one viewport tall. Switching offsets when
+  // Play expands it also remeasures the handoff before the next swipe.
   const { scrollYProgress } = useScroll({
     target: track,
-    offset: incoming ? ['start end', 'start start'] : ['end 200%', 'end end'],
+    offset: incoming
+      ? ['start end', 'start start']
+      : compact
+        ? ['start start', 'end start']
+        : ['end 200%', 'end end'],
   });
   const progress = useSpring(scrollYProgress, {
     stiffness: 135,

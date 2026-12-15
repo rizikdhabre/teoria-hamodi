@@ -63,7 +63,7 @@ function Letter({ index, progress }) {
 // Release the decoder as soon as the scroll-controlled film takes over.
 function Exhaust({ progress, paused }) {
   const smoke = useRef(null);
-  const visible = useTransform(progress, (value) => value < 0.18);
+  const visible = useTransform(progress, (value) => value < 0.04);
   useEffect(() => {
     const clip = smoke.current;
     function update(show) {
@@ -94,14 +94,15 @@ function Exhaust({ progress, paused }) {
   );
 }
 
-function Opening({ progress, paused, reduced }) {
+function Opening({ progress, scroll, paused, reduced }) {
   const scale = useTransform(
     progress,
     [0, 0.08, 0.17, 0.23],
     [1, 1.17, 2.18, 3.6]
   );
   const push = useTransform(progress, [0, 0.15, 0.23], [1, 1.06, 1.18]);
-  const glow = useTransform(progress, [0.125, 0.19, 0.24], [0, 1, 0]);
+  const glow = useTransform(progress, [0, 0.026, 0.07], [0, 1, 0]);
+  const roof = useTransform(scroll, [0.01, 0.02], [1, 0]);
   return (
     <>
       <motion.div className={styles.art} style={{ scale: push }}>
@@ -112,6 +113,14 @@ function Opening({ progress, paused, reduced }) {
           priority
           unoptimized
         />
+        <Exhaust progress={progress} paused={paused || reduced} />
+        <div className={styles.lights} />
+        <div className={styles.tail} />
+      </motion.div>
+      <motion.div
+        className={`${styles.art} ${styles.foreground}`}
+        style={{ scale: push }}
+      >
         <div className={styles.brand}>
           <motion.div className={styles.letters} style={{ scale }} dir="ltr">
             {letters.map(([, path], i) => (
@@ -119,10 +128,7 @@ function Opening({ progress, paused, reduced }) {
             ))}
           </motion.div>
         </div>
-        <div className={styles.roof} />
-        <Exhaust progress={progress} paused={paused || reduced} />
-        <div className={styles.lights} />
-        <div className={styles.tail} />
+        <motion.div className={styles.roof} style={{ opacity: roof }} />
       </motion.div>
       <motion.div className={styles.flare} style={{ opacity: glow }} />
     </>
@@ -162,13 +168,13 @@ function Highlights({ courses, progress, label, dir }) {
 
 export default function Journey({ courses, onStart, loading }) {
   const { lang, dir } = useLanguage();
-  const [paused] = usePlayback();
-  const reduced = useReducedMotion();
+  const [paused, , manual] = usePlayback();
+  const reduced = useReducedMotion() && !manual;
   const labels = copy[lang];
   const [firstLine, lastLine, description] = labels.scenes[0];
   const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
   const track = useRef(null);
-  const frame = useHandoff(track, false);
+  const frame = useHandoff(track, false, reduced);
   const { scrollYProgress } = useScroll({
     target: track,
     offset: ['start start', 'end end'],
@@ -222,8 +228,18 @@ export default function Journey({ courses, onStart, loading }) {
       ))}
       <motion.div className={`${styles.stage} ${layout.panel}`} style={frame}>
         <div className={styles.camera} aria-hidden="true">
-          <DriftFilm progress={progress} paused={paused} reduced={reduced} />
-          <Opening progress={progress} paused={paused} reduced={reduced} />
+          <DriftFilm
+            progress={progress}
+            scroll={scrollYProgress}
+            paused={paused}
+            reduced={reduced}
+          />
+          <Opening
+            progress={progress}
+            scroll={scrollYProgress}
+            paused={paused}
+            reduced={reduced}
+          />
           <motion.div
             className={styles.filmTitle}
             style={{ opacity: labelOpacity, y: labelY }}
