@@ -25,7 +25,7 @@ export default function Header() {
   const { lang, changeLang } = useLanguage();
   const pathname = usePathname();
   const isHome = pathname === '/';
-  const cinematic = ['/', '/about', '/contactUs'].includes(pathname);
+  const cinematic = ['/', '/about', '/contactUs', '/login'].includes(pathname);
   const translate = useTranslationStrings(HEADER_HEBREW_SOURCES);
   const t = useLandingText(translate, cinematic);
   const labels = copy[lang];

@@ -13,7 +13,6 @@ export const copy = {
   AR: {
     courses: 'الدورات',
     all: 'كل الدورات',
-    start: 'ابدأ التعلّم',
     scroll: 'مرّر للاستكشاف',
     theme: 'تغيير المظهر',
     menu: 'القائمة',
@@ -38,7 +37,6 @@ export const copy = {
   HE: {
     courses: 'קורסים',
     all: 'כל הקורסים',
-    start: 'התחילו ללמוד',
     scroll: 'גללו להמשך',
     theme: 'שינוי ערכת נושא',
     menu: 'תפריט',
@@ -63,7 +61,6 @@ export const copy = {
   EN: {
     courses: 'Courses',
     all: 'All courses',
-    start: 'Start learning',
     scroll: 'Scroll to explore',
     theme: 'Switch theme',
     menu: 'Menu',

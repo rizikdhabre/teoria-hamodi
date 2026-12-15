@@ -263,11 +263,7 @@ export default function HomePage() {
 
   return (
     <CinematicPage>
-      <Journey
-        courses={featured}
-        onStart={handleCourses}
-        loading={status === 'loading'}
-      />
+      <Journey courses={featured} />
 
       <CourseShowcase
         courses={allCourses}

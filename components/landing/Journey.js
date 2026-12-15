@@ -9,7 +9,7 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
-import { ArrowLeft, ArrowRight, ChevronDown, LayoutGrid } from 'lucide-react';
+import { ChevronDown, LayoutGrid } from 'lucide-react';
 import { useLanguage } from '@/app/context/LanguageContext';
 import { copy } from './copy';
 import { usePlayback } from './Playback';
@@ -166,13 +166,12 @@ function Highlights({ courses, progress, label, dir }) {
   );
 }
 
-export default function Journey({ courses, onStart, loading }) {
+export default function Journey({ courses }) {
   const { lang, dir } = useLanguage();
   const [paused, , manual] = usePlayback();
   const reduced = useReducedMotion() && !manual;
   const labels = copy[lang];
   const [firstLine, lastLine, description] = labels.scenes[0];
-  const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight;
   const track = useRef(null);
   const frame = useHandoff(track, false, reduced);
   const { scrollYProgress } = useScroll({
@@ -259,24 +258,14 @@ export default function Journey({ courses, onStart, loading }) {
             </h1>
             <p>{description}</p>
           </div>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={loading}
-              onClick={() => onStart(courses[0])}
-            >
-              {labels.start} <Arrow size={20} aria-hidden />
-            </button>
-            <button
-              type="button"
-              className={styles.secondary}
-              onClick={goToCourses}
-            >
-              <LayoutGrid size={17} strokeWidth={1.8} aria-hidden />
-              {labels.all}
-            </button>
-          </div>
+          <button
+            type="button"
+            className={styles.allCourses}
+            onClick={goToCourses}
+          >
+            <LayoutGrid size={17} strokeWidth={1.8} aria-hidden />
+            {labels.all}
+          </button>
         </motion.div>
         <Highlights
           courses={courses}

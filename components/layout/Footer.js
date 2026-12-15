@@ -10,7 +10,7 @@ export default function Footer() {
   const translate = useTranslationStrings(FOOTER_HEBREW_SOURCES);
   const t = useLandingText(
     translate,
-    ['/', '/about', '/contactUs'].includes(usePathname())
+    ['/', '/about', '/contactUs', '/login'].includes(usePathname())
   );
 
   return (

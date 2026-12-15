@@ -188,13 +188,13 @@
   max-width: 32em;
   text-wrap: pretty;
 }
-.caption, .actions {
+.caption, .allCourses {
   animation: enter .8s .38s cubic-bezier(.22,.78,.25,1) backwards;
 }
 @keyframes enter { from { transform: translateY(1.3rem); opacity: 0; } }
-.actions, .actions button, .scroll { display: flex; align-items: center; }
-.actions { gap: .85rem; animation-delay: .49s; }
-.actions button {
+.allCourses, .scroll { display: flex; align-items: center; }
+.allCourses {
+  animation-delay: .49s;
   font-size: clamp(.94rem, 1.09vw, 1.16rem);
   font-weight: 670;
   justify-content: center;
@@ -203,15 +203,12 @@
   padding-inline: clamp(1.4rem, 2.15vw, 2.4rem);
   gap: .8rem;
   border-radius: 100px;
+  border: 1px solid #ffffff75;
+  background: #ffffff0b;
+  backdrop-filter: blur(12px);
   transition: background-color .25s, transform .25s;
 }
-.primary { background: #eb302f; box-shadow: 0 8px 36px #dd1a2138; }
-.primary:hover { background: #cf1e24; transform: translateY(-2px); }
-.primary svg { transition: transform .3s; }
-.primary:hover svg { transform: translateX(-4px); }
-.primary:dir(ltr):hover svg { transform: translateX(4px); }
-.secondary { border: 1px solid #ffffff75; background: #ffffff0b; backdrop-filter: blur(12px); }
-.secondary:hover { background: #ffffff26; transform: translateY(-2px); }
+.allCourses:hover { background: #ffffff26; transform: translateY(-2px); }
 .scroll {
   position: absolute;
   bottom: 3.35svh;
@@ -266,8 +263,7 @@
 @media (max-width: 950px) and (min-aspect-ratio: 10/11) {
   .caption { max-width: 46vw; }
   .caption p { font-size: .8rem; }
-  .actions { gap: .55rem; }
-  .actions button { padding-inline: 1rem; font-size: .86rem; gap: .48rem; }
+  .allCourses { padding-inline: 1rem; font-size: .86rem; gap: .48rem; }
 }
 @media (max-aspect-ratio: 10/11) {
   .stage { background: #03131f; }
@@ -293,8 +289,7 @@
   .caption { max-width: 32rem; }
   .caption h1, .caption h1:lang(ar) { font-size: min(8.5vw, 4.2svh); }
   .caption p { font-size: clamp(.8rem, min(3.55vw, 1.82svh), 1.16rem); line-height: 1.68; margin-top: .92svh; text-wrap: balance; }
-  .actions { align-self: center; gap: 2.4vw; }
-  .actions button { height: clamp(2.72rem, 6.35svh, 4.25rem); font-size: clamp(.79rem,3.5vw,1.14rem); padding-inline: min(5.3vw, 2.2rem); gap:.55rem; }
+  .allCourses { height: clamp(2.72rem, 6.35svh, 4.25rem); font-size: clamp(.79rem,3.5vw,1.14rem); padding-inline: min(6.4vw, 2.2rem); gap:.55rem; }
   .scroll { bottom: max(1.5rem, env(safe-area-inset-bottom)); min-height: 46px; gap: .35rem; }
 }
 @media (max-aspect-ratio: 10/11) and (max-height: 690px) {
@@ -307,12 +302,12 @@
   .brand { height: 21svh; }
   .caption p { display: none; }
   .caption h1, .caption h1:lang(ar) { font-size: min(3.7vw, 6.2svh); }
-  .actions button { height: 2.55rem; padding-inline: 1rem; font-size: .78rem; }
+  .allCourses { height: 2.55rem; padding-inline: 1rem; font-size: .78rem; }
   .scroll { bottom: 2svh; }
   .art { top: 50%; }
 }
 :global([data-paused='true']) .stage * { animation-play-state: paused; }
-:global([data-paused='true']) .stage :is(.caption, .actions, .letters svg, .letters span:last-child::after) { animation: none; }
+:global([data-paused='true']) .stage :is(.caption, .allCourses, .letters svg, .letters span:last-child::after) { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   :global([data-manual='false']) .track { height: 100dvh; margin-block-end: 0; }
   :global([data-manual='false']) .track > span,

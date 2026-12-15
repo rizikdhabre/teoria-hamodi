@@ -3,7 +3,9 @@ import { authOptions } from '@/app/api/auth/[...nextauth]/route';
 import { redirect } from 'next/navigation';
 import { sanitizeCallbackUrl } from '@/lib/callbackUrl.mjs';
 import { getTrustedApplicationOrigin } from '@/lib/server/trustedOrigin.mjs';
+import CinematicPage from '@/components/landing/CinematicPage';
 import LoginClient from './LoginClient';
+import styles from './Login.module.css';
 
 function getRawCallbackUrl(searchParams) {
   return Array.isArray(searchParams?.callbackUrl)
@@ -24,6 +26,11 @@ export default async function LoginPage({ searchParams }) {
     redirect(callbackUrl);
   }
 
-  // Not logged in → render client login UI
-  return <LoginClient callbackUrl={callbackUrl} />;
+  return (
+    <CinematicPage>
+      <div className={styles.cover}>
+        <LoginClient callbackUrl={callbackUrl} />
+      </div>
+    </CinematicPage>
+  );
 }

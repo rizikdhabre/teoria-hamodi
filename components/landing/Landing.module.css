@@ -99,8 +99,9 @@
 @media (hover: hover) {
   .playback:hover span { opacity: 1; transform: none; }
 }
-.page:has(input[type='password']) .playback { visibility: hidden; }
-.page:has(input[type='password']) + :global(div.fixed) { visibility: hidden; }
+/* Keep floating controls out of the course password dialog. */
+.page:has(:global(.fixed) input[type='password']) .playback,
+.page:has(:global(.fixed) input[type='password']) + :global(div.fixed) { visibility: hidden; }
 @media (max-width: 740px), (max-aspect-ratio: 9/10) {
   .page + :global(div.fixed) { left: 4vw; bottom: max(1.5rem, env(safe-area-inset-bottom)); }
   .page + :global(div.fixed button[aria-label='WhatsApp']) { padding: 9px; }
