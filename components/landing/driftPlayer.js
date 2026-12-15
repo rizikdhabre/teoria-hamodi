@@ -142,6 +142,10 @@ function createStream(refresh) {
       queue(index + i * direction);
   }
 
+  // This is the tightest close-up. Warm its motion frames alongside the
+  // opening so the grille stays detailed when the swipe passes the front.
+  request(Math.floor(FRONT / GROUP), false);
+
   return {
     ready,
     seek,
@@ -187,7 +191,8 @@ export function mountFilm(canvas, frame, rendered) {
   }
 
   function paint(index) {
-    const still = stills.get(index);
+    // Don't flash a sharp still for a single tick on the way past it.
+    const still = index === Math.round(frame.get()) && stills.get(index);
     const exact = stream?.ready.get(index);
     const base = index - (index % STEP);
     const before = stream?.ready.get(base);
