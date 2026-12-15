@@ -7,6 +7,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { useTranslationStrings } from '@/app/context/TranslationContext';
 import { useLandingText } from './copy';
 import useReel from './useReel';
+import layout from './Landing.module.css';
 import styles from './CourseShowcase.module.css';
 
 const number = (n) => String(n).padStart(2, '0');
@@ -49,14 +50,15 @@ export default function CourseShowcase({
       ref={track}
       tabIndex={-1}
       aria-label={title}
+      style={{ '--steps': courses.length - 1 }}
     >
       {courses.map((course, i) => (
         <span
           key={course.id}
           id={course.id}
           aria-hidden="true"
-          className={styles.marker}
-          style={{ '--stop': i / (courses.length - 1) }}
+          className={layout.stop}
+          style={{ '--step': i }}
         />
       ))}
       <motion.div

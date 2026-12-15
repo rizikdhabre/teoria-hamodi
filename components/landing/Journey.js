@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, ChevronDown, LayoutGrid } from 'lucide-react';
 import { PiCarProfile, PiMotorcycle, PiBoat } from 'react-icons/pi';
 import { useLanguage } from '@/app/context/LanguageContext';
 import { copy } from './copy';
+import layout from './Landing.module.css';
 import styles from './Journey.module.css';
 
 const shots = [
@@ -73,7 +74,20 @@ export default function Journey({ courses, onStart, loading }) {
   const selected = courses[index];
 
   return (
-    <section ref={track} className={styles.track} id="journey">
+    <section
+      ref={track}
+      className={styles.track}
+      id="journey"
+      style={{ '--steps': shots.length - 1 }}
+    >
+      {shots.map(({ name }, i) => (
+        <span
+          key={name}
+          aria-hidden="true"
+          className={layout.stop}
+          style={{ '--step': i }}
+        />
+      ))}
       <div ref={stage} className={styles.stage} data-running={running}>
         <div className={styles.film} aria-hidden="true">
           {shots.map((shot, i) => (

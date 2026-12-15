@@ -7,6 +7,20 @@
   color: #111722;
   font-family: 'Manrope Variable', 'Alexandria Variable', 'Heebo Variable', sans-serif;
 }
+
+/* Keep the stops stable as mobile browser controls expand and collapse. */
+.stop {
+  position: absolute;
+  top: calc(var(--step) * var(--step-height));
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  :global(html):has(.stop) { scroll-snap-type: y proximity; }
+  .stop { scroll-snap-align: start; scroll-snap-stop: always; }
+}
 :global(.dark) .page {
   --rule: #ffffff25;
   --muted: #aab3bd;

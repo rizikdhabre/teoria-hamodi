@@ -2,7 +2,8 @@
 
 .track {
   position: relative;
-  height: 260svh;
+  --step-height: 96svh;
+  height: calc(100dvh + var(--steps) * var(--step-height));
   background: #091116;
 }
 
@@ -10,7 +11,7 @@
   position: sticky;
   isolation: isolate;
   top: 0;
-  height: 100svh;
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -241,7 +242,6 @@
 }
 
 @media (max-width: 740px), (max-aspect-ratio: 9/10) {
-  .track { height: 240svh; }
   .stage { align-items: flex-start; }
   .film { top: 39%; }
   .film::after {

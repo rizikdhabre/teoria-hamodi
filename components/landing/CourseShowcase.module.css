@@ -1,11 +1,7 @@
-.marker {
-  position: absolute;
-  top: calc((100% - 100svh) * var(--stop));
-  pointer-events: none;
-}
 .track {
   position: relative;
-  height: 380svh;
+  --step-height: 70svh;
+  height: calc(100dvh + var(--steps) * var(--step-height));
   background: #050a0d;
   outline: none;
 }
@@ -14,7 +10,7 @@
   --film-height: clamp(5.6rem, 12.8svh, 10rem);
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: 100dvh;
   isolation: isolate;
   color: white;
   background: #060c11;
@@ -261,7 +257,6 @@
   .cinema::after { background: linear-gradient(90deg, transparent 22%, #02080fb3 72%), linear-gradient(#02080faa, transparent 27%, transparent 54%, #02080ff2 91%); }
 }
 @media (max-width: 740px), (max-aspect-ratio: 10/11) {
-  .track { height: 345svh; }
   .stage {
     padding: 4svh 5vw max(5.3rem, calc(3.5rem + env(safe-area-inset-bottom)));
     background: #071017;
