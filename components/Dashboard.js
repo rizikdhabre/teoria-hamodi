@@ -89,12 +89,12 @@ export default function HomePage() {
 
   const handleCourses = (course) => {
     if (!course.login && SEA_COURSE_TYPES.includes(course.id)) {
-      openPasswordModal(course.questions);
+      openPasswordModal(course.link);
       return;
     }
 
     // The login route checks the session server-side, even on an early tap.
-    navigate(() => router.push(course.login || course.questions));
+    navigate(() => router.push(course.login || course.link));
   };
 
   const handleFetchNewPassword = async () => {
@@ -155,7 +155,7 @@ export default function HomePage() {
       return;
     }
 
-    openPasswordModal(`/courses/${requestedCourse}/questions`);
+    openPasswordModal(`/courses/${requestedCourse}`);
     router.replace('/');
   }, [router, searchParams, status]);
 
@@ -233,13 +233,11 @@ export default function HomePage() {
   const allCourses = courseGroups.flatMap((group) =>
     group.courses.map((course) => {
       // The two truck cards have different carousel IDs and route names.
-      const questions = `${course.link}/questions`;
       const destination = SEA_COURSE_TYPES.includes(course.id)
         ? `/?courseAccess=${course.id}`
-        : questions;
+        : course.link;
       return {
         ...course,
-        questions,
         login: status === 'authenticated' ? null : loginHref(destination),
         thumbnail: course.image.replace('/images/', '/images/course-thumbs/'),
         title: t(course.name).trim(),
